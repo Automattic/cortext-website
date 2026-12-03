@@ -615,6 +615,11 @@ a:hover {
 	padding: 0;
 }
 
+/* The post template's flow layout adds a top margin to every card after the first. */
+.post-grid .wp-block-post-template > * {
+	margin-block: 0;
+}
+
 .post-card {
 	background: #071426;
 	border: 1px solid rgb(159 180 204 / 15%);
@@ -625,6 +630,13 @@ a:hover {
 	min-height: 280px;
 	padding: clamp(1.35rem, 3vw, 2rem);
 	transition: border-color 180ms ease, transform 180ms ease;
+}
+
+/* Constrained layout centres each child; cards read left to right. */
+.post-card.is-layout-constrained > * {
+	margin-left: 0 !important;
+	margin-right: 0 !important;
+	max-width: none;
 }
 
 .post-card:hover {
