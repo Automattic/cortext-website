@@ -1,0 +1,11 @@
+{
+	"name": "cortext-website-record-story",
+	"private": true,
+	"description": "Records the homepage story video from a real Cortext.",
+	"scripts": {
+		"record": "./record.sh"
+	},
+	"devDependencies": {
+		"playwright": "1.61.1"
+	}
+}
