@@ -1067,7 +1067,252 @@ a:hover {
 	}
 }
 
+/* Story: a recording of Cortext that plays as you scroll. */
+
+@font-face {
+	font-display: swap;
+	font-family: "Caveat";
+	font-weight: 600;
+	/* Only the glyphs of "Try me". Caveat is under the SIL Open Font License. */
+	src: url("assets/fonts/caveat-try-me.woff2") format("woff2");
+}
+
+.cortext-story {
+	display: grid;
+	gap: 48px;
+	grid-template-columns: 320px 1fr;
+	margin: 0 auto;
+	max-width: 1360px;
+	padding: 0 32px;
+}
+
+.cortext-story__steps {
+	padding: 25vh 0 45vh;
+}
+
+.cortext-story__step {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: 90vh;
+	opacity: 0.35;
+	transition: opacity 300ms ease;
+}
+
+.cortext-story__step.is-active {
+	opacity: 1;
+}
+
+.cortext-story h2 {
+	font-size: 1.75rem;
+	line-height: 1.15;
+	margin: 0;
+}
+
+.cortext-story p {
+	color: var(--wp--preset--color--muted);
+	margin: 12px 0 0;
+}
+
+.cortext-story__sticky {
+	height: fit-content;
+	position: sticky;
+	/* Clear the sticky site header. */
+	top: max(10vh, 120px);
+}
+
+.cortext-story__frame {
+	aspect-ratio: 16 / 9;
+	background: #fff;
+	border: 1px solid var(--wp--preset--color--border);
+	border-radius: 12px;
+	box-shadow: 0 40px 100px -40px rgba(0, 0, 0, 0.9);
+	margin-left: auto;
+	max-height: calc(100vh - 160px);
+	overflow: hidden;
+	position: relative;
+	width: min(100%, (100vh - 160px) * 16 / 9);
+}
+
+.cortext-story video {
+	cursor: pointer;
+	display: block;
+	height: 100%;
+	width: 100%;
+}
+
+.cortext-story video:focus-visible {
+	outline: 3px solid #ffd166;
+	outline-offset: -3px;
+}
+
+.cortext-story__try {
+	color: #ffd166;
+	left: -175px;
+	opacity: 0;
+	pointer-events: none;
+	position: absolute;
+	top: 0;
+	transform: translateY(var(--bob, 0px)) rotate(var(--sway, 0deg));
+	transform-origin: 90% 70%;
+	transition: opacity 500ms ease;
+	width: 210px;
+	z-index: 3;
+}
+
+.cortext-story__try svg {
+	display: block;
+	height: auto;
+	overflow: visible;
+	width: 100%;
+}
+
+.cortext-story__try text {
+	fill: currentColor;
+	font-family: Caveat, "Bradley Hand", cursive;
+	font-size: 46px;
+	font-weight: 600;
+}
+
+.cortext-story.is-ready .cortext-story__try {
+	opacity: 1;
+}
+
+.cortext-story.is-live .cortext-story__try,
+.cortext-story.is-starting .cortext-story__try {
+	opacity: 0;
+}
+
+.cortext-story__live {
+	background: rgba(252, 252, 251, 0.88);
+	color: #16181d;
+	display: grid;
+	inset: 0;
+	opacity: 0;
+	place-items: center;
+	pointer-events: none;
+	position: absolute;
+	text-align: center;
+	transition: opacity 300ms ease;
+}
+
+.cortext-story__live button {
+	background: #16181d;
+	border: 0;
+	border-radius: 8px;
+	color: #fcfcfb;
+	cursor: pointer;
+	font: 600 16px/1 inherit;
+	font-family: inherit;
+	padding: 13px 20px;
+}
+
+.cortext-story__live button:focus-visible {
+	outline: 2px solid #1d55d1;
+	outline-offset: 3px;
+}
+
+.cortext-story__live small {
+	color: #5d6470;
+	display: block;
+	font-size: 14px;
+	margin-top: 10px;
+}
+
+.cortext-story.is-final .cortext-story__live,
+.cortext-story.is-starting .cortext-story__live {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.cortext-story iframe {
+	border: 0;
+	height: 720px;
+	left: 0;
+	opacity: 0;
+	pointer-events: none;
+	position: absolute;
+	top: 0;
+	transform-origin: 0 0;
+	transition: opacity 400ms ease;
+	width: 1280px;
+}
+
+.cortext-story.is-live iframe {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.cortext-story.is-live .cortext-story__live {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.cortext-story__caption {
+	display: none;
+}
+
+@media (max-width: 900px) {
+	.cortext-story {
+		grid-template-columns: 1fr;
+		padding: 0 12px;
+	}
+
+	.cortext-story__sticky {
+		background: var(--wp--preset--color--ink);
+		order: -1;
+		padding-bottom: 12px;
+		top: 8px;
+		z-index: 2;
+	}
+
+	.cortext-story__frame {
+		width: 100%;
+	}
+
+	.cortext-story__try {
+		display: none;
+	}
+
+	.cortext-story__steps {
+		padding: 0 0 30vh;
+	}
+
+	.cortext-story__step {
+		min-height: 70vh;
+	}
+
+	/* The steps only pace the scroll here; their text shows under the video. */
+	.cortext-story__step > * {
+		clip: rect(0 0 0 0);
+		height: 1px;
+		overflow: hidden;
+		position: absolute;
+		width: 1px;
+	}
+
+	.cortext-story__caption {
+		display: block;
+		min-height: 7.5em;
+		padding: 16px 4px 0;
+	}
+
+	.cortext-story__caption h2 {
+		font-size: 1.4rem;
+		line-height: 1.2;
+	}
+
+	.cortext-story__caption p {
+		font-size: 1rem;
+		margin-top: 6px;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
+	.cortext-story__try {
+		transform: none;
+	}
+
 	html {
 		scroll-behavior: auto;
 	}

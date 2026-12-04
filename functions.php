@@ -51,6 +51,22 @@ function cortext_website_enqueue_styles() {
 add_action( 'wp_enqueue_scripts', 'cortext_website_enqueue_styles' );
 
 /**
+ * Load the story script only on pages that use the story pattern.
+ */
+function cortext_website_enqueue_story() {
+	if ( ! is_singular() || ! str_contains( (string) get_post_field( 'post_content', get_queried_object_id() ), 'cortext-story' ) ) {
+		return;
+	}
+	wp_enqueue_script_module(
+		'cortext-website-story',
+		get_theme_file_uri( 'assets/js/story.js' ),
+		array(),
+		wp_get_theme()->get( 'Version' )
+	);
+}
+add_action( 'wp_enqueue_scripts', 'cortext_website_enqueue_story' );
+
+/**
  * Keep public discussion disabled. The site does not expose a comment form.
  */
 function cortext_website_disable_comments_support() {

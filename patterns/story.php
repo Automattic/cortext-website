@@ -1,0 +1,33 @@
+<?php
+/**
+ * Title: Cortext story
+ * Slug: cortext-website/story
+ * Categories: cortext, featured
+ * Description: A recording of Cortext that plays as you scroll, then opens a real copy in the browser.
+ */
+
+$cortext_story_video = get_theme_file_uri( 'assets/video/' );
+?>
+<!-- wp:group {"align":"full","className":"cortext-story-wrap","layout":{"type":"default"}} -->
+<div class="wp-block-group alignfull cortext-story-wrap"><!-- wp:html -->
+<section class="cortext-story" data-video="<?php echo esc_url( $cortext_story_video ); ?>" aria-label="<?php esc_attr_e( 'Cortext, step by step', 'cortext-website' ); ?>">
+	<div class="cortext-story__steps">
+		<div class="cortext-story__step" data-id="page"><h2><?php esc_html_e( 'Every book gets a page.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'A cover, its details, and room to write about it.', 'cortext-website' ); ?></p></div>
+		<div class="cortext-story__step" data-id="fields"><h2><?php esc_html_e( 'Fields when they help.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Author, year, genre, status. The writing stays where it was.', 'cortext-website' ); ?></p></div>
+		<div class="cortext-story__step" data-id="collection"><h2><?php esc_html_e( 'The same shape makes a collection.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Every book with those fields lands in one table you can sort and filter.', 'cortext-website' ); ?></p></div>
+		<div class="cortext-story__step" data-id="author"><h2><?php esc_html_e( 'Links go both ways.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Open Jane Austen from any of her books. Her page already lists them all, with totals.', 'cortext-website' ); ?></p></div>
+		<div class="cortext-story__step" data-id="grid"><h2><?php esc_html_e( 'Or see them as covers.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Switch the same collection to a grid.', 'cortext-website' ); ?></p></div>
+		<div class="cortext-story__step" data-final><h2><?php esc_html_e( 'Now it is yours.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'That was a recording. This one is real: a full Cortext workspace running in your browser, saved there until you clear it.', 'cortext-website' ); ?></p></div>
+	</div>
+	<div class="cortext-story__sticky">
+		<div class="cortext-story__try" aria-hidden="true"><svg viewBox="0 0 210 150"><text x="8" y="44" transform="rotate(-8 60 40)"><?php esc_html_e( 'Try me', 'cortext-website' ); ?></text><path d="M30 66 C 52 118, 120 132, 186 112" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M166 96 L 189 111 L 168 130" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+		<div class="cortext-story__frame">
+			<video muted playsinline preload="auto" tabindex="0" role="button" aria-label="<?php esc_attr_e( 'Open this step in a real Cortext, running in your browser', 'cortext-website' ); ?>"></video>
+			<div class="cortext-story__live"><div><button type="button"><?php esc_html_e( 'Open your own copy', 'cortext-website' ); ?></button><small><?php esc_html_e( 'Runs in your browser. No account.', 'cortext-website' ); ?></small></div></div>
+			<iframe title="<?php esc_attr_e( 'Cortext running in your browser', 'cortext-website' ); ?>" tabindex="-1"></iframe>
+		</div>
+		<div class="cortext-story__caption" aria-hidden="true"></div>
+	</div>
+</section>
+<!-- /wp:html --></div>
+<!-- /wp:group -->

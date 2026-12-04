@@ -1,0 +1,223 @@
+/**
+ * The homepage story: scrolling plays a recording of Cortext, and clicking it
+ * opens a real copy of Cortext, running in the visitor's browser through
+ * WordPress Playground, at the same step.
+ *
+ * The videos and their step timings come from scripts/record-story.
+ */
+
+const root = document.querySelector( '.cortext-story' );
+
+if ( root ) {
+	const videoBase = root.dataset.video;
+	const video = root.querySelector( 'video' );
+	const frame = root.querySelector( '.cortext-story__frame' );
+	const iframe = root.querySelector( 'iframe' );
+	const caption = root.querySelector( '.cortext-story__caption' );
+	const status = root.querySelector( '.cortext-story__live small' );
+	const arrow = root.querySelector( '.cortext-story__try' );
+	const steps = [ ...root.querySelectorAll( '.cortext-story__step' ) ];
+	const reduceMotion = matchMedia( '(prefers-reduced-motion: reduce)' );
+
+	video.src = `${ videoBase }story-${ innerWidth * devicePixelRatio >= 1600 ? 1920 : 1280 }.mp4`;
+
+	// Step timings come from the recording, so a new one needs no edits here.
+	fetch( `${ videoBase }story-timings.json` )
+		.then( ( response ) => response.json() )
+		.then( ( timings ) => {
+			const end = timings.at( -1 ).t1;
+			for ( const step of steps ) {
+				const timing = timings.find( ( t ) => t.id === step.dataset.id ) ?? { t0: end, t1: end };
+				step.dataset.t0 = timing.t0;
+				step.dataset.t1 = timing.t1;
+			}
+		} );
+
+	// The step crossing the middle of the screen picks the moment of the video.
+	const targetTime = () => {
+		const middle = innerHeight * 0.5;
+		for ( const step of steps ) {
+			if ( step.dataset.t0 === undefined ) {
+				return 0;
+			}
+			const box = step.getBoundingClientRect();
+			if ( middle >= box.top && middle < box.bottom ) {
+				if ( ! step.classList.contains( 'is-active' ) ) {
+					steps.forEach( ( s ) => s.classList.toggle( 'is-active', s === step ) );
+					caption.innerHTML = step.innerHTML;
+					root.classList.toggle( 'is-final', step.hasAttribute( 'data-final' ) );
+				}
+				const progress = ( middle - box.top ) / box.height;
+				return +step.dataset.t0 + progress * ( step.dataset.t1 - step.dataset.t0 );
+			}
+		}
+		return steps[ 0 ].getBoundingClientRect().top > middle ? +( steps[ 0 ].dataset.t0 ?? 0 ) : +steps.at( -1 ).dataset.t1;
+	};
+
+	// Seek only once the previous seek is done, easing toward the target, so a
+	// fast scroll doesn't queue up dozens of seeks.
+	let shown = 0;
+	let seeking = false;
+	video.addEventListener( 'seeked', () => ( seeking = false ) );
+	const tick = () => {
+		const target = targetTime();
+		if ( ! seeking && video.readyState >= 2 ) {
+			const next = reduceMotion.matches ? target : shown + ( target - shown ) * 0.35;
+			if ( Math.abs( next - video.currentTime ) > 1 / 60 ) {
+				seeking = true;
+				video.currentTime = shown = next;
+			}
+		}
+		requestAnimationFrame( tick );
+	};
+	requestAnimationFrame( tick );
+
+	// The arrow sways with the scroll, pointing at the frame.
+	addEventListener(
+		'scroll',
+		() => {
+			const k = scrollY / 140;
+			arrow.style.setProperty( '--sway', `${ Math.sin( k ) * 7 }deg` );
+			arrow.style.setProperty( '--bob', `${ Math.cos( k * 0.8 ) * 10 }px` );
+		},
+		{ passive: true }
+	);
+
+	// Draw the app at the recording's size and scale it into the frame, so the
+	// switch from the video to the real thing keeps the same scale.
+	new ResizeObserver( () => {
+		iframe.style.transform = `scale(${ frame.clientWidth / 1280 })`;
+	} ).observe( frame );
+
+	// The real thing, saved in the visitor's browser.
+	const SITE = 'cortext-website-story/v1';
+	const live = {};
+	let booting = null;
+
+	const boot = async () => {
+		const saved = localStorage.getItem( SITE ) === 'saved';
+		const playground = await import( 'https://playground.wordpress.net/client/index.js' );
+		const mount = {
+			device: { type: 'opfs', path: SITE },
+			mountpoint: '/wordpress',
+			initialSyncDirection: saved ? 'opfs-to-memfs' : 'memfs-to-opfs',
+		};
+		const client = await playground.startPlaygroundWeb( {
+			iframe,
+			remoteUrl: 'https://playground.wordpress.net/remote.html',
+			blueprint: saved
+				? { landingPage: '/wp-admin/admin.php?page=cortext', login: true }
+				: {
+						preferredVersions: { php: '8.3', wp: 'latest' },
+						features: { networking: true },
+						extraLibraries: [ 'wp-cli' ],
+						landingPage: '/wp-admin/admin.php?page=cortext',
+						login: true,
+						steps: [
+							{ step: 'installPlugin', pluginData: { resource: 'wordpress.org/plugins', slug: 'cortext' }, options: { activate: true } },
+							{ step: 'wp-cli', command: 'wp cortext seed' },
+						],
+				  },
+			shouldInstallWordPress: ! saved,
+			mounts: saved ? [ mount ] : [],
+		} );
+		await client.isReady();
+		if ( ! saved ) {
+			await client.mountOpfs( mount );
+			localStorage.setItem( SITE, 'saved' );
+		}
+		// No tour, no inspector, and the document each step continues in.
+		const result = await client.run( {
+			code: `<?php require '/wordpress/wp-load.php';
+				global $wpdb;
+				$user = get_user_by( 'login', 'admin' );
+				update_user_meta( $user->ID, 'cortext_tour', array( 'off' => true, 'done' => array() ) );
+				$key = $wpdb->get_blog_prefix() . 'persisted_preferences';
+				$prefs = get_user_meta( $user->ID, $key, true ) ?: array();
+				$prefs['cortext'] = array_merge( $prefs['cortext'] ?? array(), array( 'isComplementaryAreaVisible' => false ) );
+				$prefs['_modified'] = gmdate( 'c' );
+				update_user_meta( $user->ID, $key, $prefs );
+				$path = function ( $title ) {
+					$p = get_posts( array( 'post_type' => 'crtxt_document', 'title' => $title, 'post_status' => 'any', 'numberposts' => 1 ) );
+					return $p ? $p[0]->post_name . '-' . $p[0]->ID : '';
+				};
+				echo wp_json_encode( array( 'book' => $path( 'Pride and Prejudice' ), 'shelf' => $path( 'Bookshelf' ), 'author' => $path( 'Jane Austen' ) ) );`,
+		} );
+		live.client = client;
+		live.paths = JSON.parse( result.text );
+		status.textContent = 'Ready. Runs in your browser, saved there.';
+		root.classList.add( 'is-ready' );
+	};
+
+	// Shows Bookshelf as a table or a grid, to match the step.
+	const setShelfLayout = ( type ) =>
+		live.client.run( {
+			code: `<?php require '/wordpress/wp-load.php';
+				$p = get_posts( array( 'post_type' => 'crtxt_document', 'title' => 'Bookshelf', 'post_status' => 'any', 'numberposts' => 1 ) );
+				if ( ! $p ) { return; }
+				$blocks = parse_blocks( $p[0]->post_content );
+				$walk = function ( &$blocks ) use ( &$walk ) {
+					foreach ( $blocks as &$block ) {
+						if ( 'cortext/data-view' === $block['blockName'] ) {
+							$block['attrs']['view']['type'] = '${ type }';
+							return true;
+						}
+						if ( ! empty( $block['innerBlocks'] ) && $walk( $block['innerBlocks'] ) ) { return true; }
+					}
+					return false;
+				};
+				$walk( $blocks );
+				wp_update_post( wp_slash( array( 'ID' => $p[0]->ID, 'post_content' => serialize_blocks( $blocks ) ) ) );`,
+		} );
+
+	// Where each step continues in the real app. Until the sample content has
+	// a document, the app opens on its home.
+	const destinations = {
+		page: async () => live.paths.book,
+		fields: async () => live.paths.book,
+		collection: async () => ( await setShelfLayout( 'table' ), live.paths.shelf ),
+		author: async () => live.paths.author,
+		grid: async () => ( await setShelfLayout( 'grid' ), live.paths.shelf ),
+	};
+
+	const openLive = async () => {
+		if ( root.classList.contains( 'is-live' ) || root.classList.contains( 'is-starting' ) ) {
+			return;
+		}
+		const step = steps.find( ( s ) => s.classList.contains( 'is-active' ) );
+		root.classList.add( 'is-starting' );
+		status.textContent = 'Starting WordPress in your browser…';
+		booting ??= boot();
+		await booting;
+		const path = await ( destinations[ step?.dataset.id ] ?? destinations.grid )();
+		await live.client.goTo( '/wp-admin/admin.php?page=cortext' + ( path ? '&p=/' + path : '' ) );
+		root.classList.remove( 'is-starting' );
+		root.classList.add( 'is-live' );
+		iframe.tabIndex = 0;
+		iframe.focus();
+	};
+
+	root.querySelector( '.cortext-story__live button' ).addEventListener( 'click', ( event ) => {
+		event.stopPropagation();
+		openLive();
+	} );
+	video.addEventListener( 'click', openLive );
+	video.addEventListener( 'keydown', ( event ) => {
+		if ( event.key === 'Enter' || event.key === ' ' ) {
+			event.preventDefault();
+			openLive();
+		}
+	} );
+
+	// Boot in the background once the page is idle, so the real thing is ready
+	// by the time someone reaches it. Not on small screens or with data saver.
+	if ( matchMedia( '(min-width: 900px)' ).matches && ! navigator.connection?.saveData ) {
+		const whenIdle = ( fn ) => ( window.requestIdleCallback ? requestIdleCallback( fn, { timeout: 2000 } ) : setTimeout( fn, 500 ) );
+		const start = () => whenIdle( () => ( booting ??= boot() ) );
+		if ( document.readyState === 'complete' ) {
+			start();
+		} else {
+			addEventListener( 'load', start );
+		}
+	}
+}
