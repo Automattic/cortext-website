@@ -360,11 +360,12 @@ a:hover {
 .cortext-hero h1 {
 	background: linear-gradient(115deg, #f5faff 18%, #bdefff 56%, #8eacff 100%);
 	background-clip: text;
-	font-size: clamp(3rem, 8.5vw, 7.2rem);
+	font-size: clamp(1.75rem, 9vw, 7.2rem);
 	letter-spacing: -0.072em;
 	line-height: 1.18;
 	margin: 0 auto 1.75rem;
 	max-width: 1100px;
+	text-wrap: balance;
 	-webkit-background-clip: text;
 	-webkit-text-fill-color: transparent;
 }
