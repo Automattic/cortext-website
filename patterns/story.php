@@ -8,8 +8,8 @@
 
 $cortext_story_video = get_theme_file_uri( 'assets/video/' );
 ?>
-<!-- wp:group {"align":"full","className":"cortext-story-wrap","layout":{"type":"default"}} -->
-<div class="wp-block-group alignfull cortext-story-wrap"><!-- wp:html -->
+<!-- wp:group {"anchor":"product","align":"full","className":"cortext-story-wrap","layout":{"type":"default"}} -->
+<div id="product" class="wp-block-group alignfull cortext-story-wrap"><!-- wp:html -->
 <section class="cortext-story" data-video="<?php echo esc_url( $cortext_story_video ); ?>" aria-label="<?php esc_attr_e( 'Cortext, step by step', 'cortext-website' ); ?>">
 	<div class="cortext-story__steps">
 		<div class="cortext-story__step" data-id="page"><h2><?php esc_html_e( 'Every book gets a page.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'A cover, its details, and room to write about it.', 'cortext-website' ); ?></p></div>

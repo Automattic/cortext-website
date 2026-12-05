@@ -311,7 +311,7 @@ $home_content = strtr(
 	$home_content,
 	array(
 		'{{PATTERN_HERO}}'         => cortext_bootstrap_pattern( 'patterns/hero.php' ),
-		'{{PATTERN_FEATURE_GRID}}' => cortext_bootstrap_pattern( 'patterns/feature-grid.php' ),
+		'{{PATTERN_STORY}}'        => cortext_bootstrap_pattern( 'patterns/story.php' ),
 		'{{PATTERN_OWNERSHIP}}'    => cortext_bootstrap_pattern( 'patterns/ownership.php' ),
 		'{{PATTERN_FINAL_CTA}}'    => cortext_bootstrap_pattern( 'patterns/final-cta.php' ),
 		'{{WORKSPACE_IMAGE_ID}}'   => (string) $workspace_id,
