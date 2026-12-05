@@ -1117,8 +1117,8 @@ a:hover {
 .cortext-story__sticky {
 	height: fit-content;
 	position: sticky;
-	/* Clear the sticky site header. */
-	top: max(10vh, 120px);
+	/* Clear the sticky site header, and leave room for the arrow above. */
+	top: max(10vh, 170px);
 }
 
 .cortext-story__frame {
@@ -1128,10 +1128,10 @@ a:hover {
 	border-radius: 12px;
 	box-shadow: 0 40px 100px -40px rgba(0, 0, 0, 0.9);
 	margin-left: auto;
-	max-height: calc(100vh - 160px);
+	max-height: calc(100vh - 210px);
 	overflow: hidden;
 	position: relative;
-	width: min(100%, (100vh - 160px) * 16 / 9);
+	width: min(100%, (100vh - 210px) * 16 / 9);
 }
 
 .cortext-story video {
@@ -1148,11 +1148,12 @@ a:hover {
 
 .cortext-story__try {
 	color: #ffd166;
-	left: -175px;
+	/* Above the frame, clear of the step text. */
+	left: 8%;
 	opacity: 0;
 	pointer-events: none;
 	position: absolute;
-	top: 0;
+	top: -126px;
 	transform: translateY(var(--bob, 0px)) rotate(var(--sway, 0deg));
 	transform-origin: 90% 70%;
 	transition: opacity 500ms ease;

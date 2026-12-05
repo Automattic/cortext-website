@@ -14,9 +14,13 @@ $cortext_story_video = get_theme_file_uri( 'assets/video/' );
 	<div class="cortext-story__steps">
 		<div class="cortext-story__step" data-id="page"><h2><?php esc_html_e( 'Every book gets a page.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'A cover, its details, and room to write about it.', 'cortext-website' ); ?></p></div>
 		<div class="cortext-story__step" data-id="fields"><h2><?php esc_html_e( 'Fields when they help.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Author, year, genre, status. The writing stays where it was.', 'cortext-website' ); ?></p></div>
+		<div class="cortext-story__step" data-id="mention"><h2><?php esc_html_e( 'Mention anything with @.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Type @ and pick a page. It becomes a link, icon and all.', 'cortext-website' ); ?></p></div>
+		<div class="cortext-story__step" data-id="trait"><h2><?php esc_html_e( 'One page, several kinds.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Add the Recommendation trait and the same book shows up in Recommendations too, with its own fields. No copies.', 'cortext-website' ); ?></p></div>
 		<div class="cortext-story__step" data-id="collection"><h2><?php esc_html_e( 'The same shape makes a collection.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Every book with those fields lands in one table you can sort and filter.', 'cortext-website' ); ?></p></div>
 		<div class="cortext-story__step" data-id="author"><h2><?php esc_html_e( 'Links go both ways.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Open Jane Austen from any of her books. Her page already lists them all, with totals.', 'cortext-website' ); ?></p></div>
+		<div class="cortext-story__step" data-id="board"><h2><?php esc_html_e( 'Plan it on a board.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Group the same books by status, and drag one over when you finish it.', 'cortext-website' ); ?></p></div>
 		<div class="cortext-story__step" data-id="grid"><h2><?php esc_html_e( 'Or see them as covers.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Switch the same collection to a grid.', 'cortext-website' ); ?></p></div>
+		<div class="cortext-story__step" data-id="import"><h2><?php esc_html_e( 'Bring your Notion.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Upload a Notion export and it comes in as a collection, with its fields, icons and dates.', 'cortext-website' ); ?></p></div>
 		<div class="cortext-story__step" data-final><h2><?php esc_html_e( 'Now it is yours.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'That was a recording. This one is real: a full Cortext workspace running in your browser, saved there until you clear it.', 'cortext-website' ); ?></p></div>
 	</div>
 	<div class="cortext-story__sticky">

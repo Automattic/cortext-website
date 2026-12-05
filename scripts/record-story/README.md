@@ -9,10 +9,12 @@ Records the video behind the homepage scroll story from a real Cortext, so it ca
 
 It starts Cortext in Playground with the sample content, plays the story with a visible cursor, adds the zooms and writes to `out/`:
 
-- `story-1920.mp4` and `story-1280.mp4`, for large and small screens.
+- `story-1600.mp4` and `story-1280.mp4`, for large and small screens.
 - `story-timings.json`, when each step starts and ends. The page reads it, so a new recording needs no edits to the page.
 
-A run takes about three minutes.
+A run takes about four minutes.
+
+The import step uploads `reading-list-notion-export.zip`, an HTML export of a small Notion database of public-domain classics. Set `NOTION_EXPORT` to use another file.
 
 ## Needs
 

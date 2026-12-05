@@ -4,7 +4,7 @@
 #   ./record.sh                     # Cortext from WordPress.org
 #   ./record.sh --plugin ~/cortext  # a built local checkout (needs build/ and vendor/)
 #
-# Output in out/: story-1920.mp4, story-1280.mp4 and story-timings.json.
+# Output in out/: story-1600.mp4, story-1280.mp4 and story-timings.json.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -70,9 +70,11 @@ ffmpeg -loglevel error -y -f concat -safe 0 -i "$OUT/frames.txt" -vf "fps=30,for
 python3 "$RENDER" "$OUT/src.mp4" --regions "$OUT/regions.json" --events "$OUT/events.jsonl" --out "$OUT/story.mp4" \
 	--aspect 16:9 --width 1920 --fps 30 --cursor --cursor-scale 1.5 --click-press --cursor-idle-fade 2.5 \
 	--cursor-spring 470,70,3 --bg none --pad 0 --radius 0 --no-shadow --no-metadata > /dev/null
-# A keyframe every 15 frames keeps scroll scrubbing smooth in both directions.
-for size in 1920 1280; do
-	ffmpeg -loglevel error -y -i "$OUT/story.mp4" -vf "scale=$size:-2" -c:v libx264 -preset slow -crf 23 \
-		-g 15 -keyint_min 15 -sc_threshold 0 -bf 0 -pix_fmt yuv420p -movflags +faststart -an "$OUT/story-$size.mp4"
-done
-ls -lh "$OUT"/story-1920.mp4 "$OUT"/story-1280.mp4 "$OUT"/story-timings.json
+# A keyframe every 30 frames keeps scroll scrubbing smooth in both directions.
+encode() {
+	ffmpeg -loglevel error -y -i "$OUT/story.mp4" -vf "scale=$1:-2" -c:v libx264 -preset slow -crf "$2" \
+		-g 30 -keyint_min 30 -sc_threshold 0 -bf 0 -pix_fmt yuv420p -movflags +faststart -an "$OUT/story-$1.mp4"
+}
+encode 1600 25
+encode 1280 27
+ls -lh "$OUT"/story-1600.mp4 "$OUT"/story-1280.mp4 "$OUT"/story-timings.json

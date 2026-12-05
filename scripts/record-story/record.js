@@ -7,6 +7,7 @@ const path = require( 'path' );
 
 const B = process.env.CORTEXT_URL || 'http://127.0.0.1:9431';
 const OUT = process.env.OUT || path.join( __dirname, 'out' );
+const NOTION_EXPORT = process.env.NOTION_EXPORT || path.join( __dirname, 'reading-list-notion-export.zip' );
 const story = require( './story.json' );
 const W = story.viewport.width, H = story.viewport.height;
 // Space Chrome's own window frame takes in headless mode.
@@ -94,63 +95,154 @@ const WINDOW_CHROME = 87;
 		events.push( { type: 'up', t: now(), x, y } );
 	}
 
+	async function typeText( text ) {
+		await p.keyboard.type( text, { delay: 55 } );
+	}
+	async function openWithPalette( query ) {
+		await clickOn( p.getByRole( 'button', { name: 'Search or run a command' } ) );
+		await p.waitForTimeout( 300 );
+		await typeText( query );
+		await p.waitForTimeout( 1400 );
+		await p.keyboard.press( 'Enter' );
+		await p.waitForTimeout( 2600 );
+		await p.getByRole( 'button', { name: 'Close inspector' } ).click( { timeout: 800 } ).catch( () => {} );
+	}
+	// dnd-kit needs a real pointer drag, in small steps.
+	async function dragTo( from, to ) {
+		const a = await boxOf( from );
+		const b = await boxOf( to );
+		await moveTo( a.x, a.y, 700 );
+		events.push( { type: 'down', t: now(), x: a.x, y: a.y, bbox: [ a.bb.x, a.bb.y, a.bb.width, a.bb.height ] } );
+		await p.mouse.down();
+		await p.waitForTimeout( 200 );
+		await moveTo( a.x + 12, a.y + 6, 150 );
+		await moveTo( b.x, b.y, 1100 );
+		await p.waitForTimeout( 300 );
+		await p.mouse.up();
+		events.push( { type: 'up', t: now(), x: b.x, y: b.y } );
+	}
+	const scrollCanvas = ( top ) => fr().locator( 'body' ).evaluate( ( body, y ) => body.ownerDocument.defaultView.scrollTo( { top: y, behavior: 'smooth' } ), top );
+	const clearSelection = () => p.evaluate( () => window.wp?.data?.dispatch( 'core/block-editor' ).clearSelectedBlock() );
+
 	// 1. The book's page.
 	mark( 'page' );
 	await p.waitForTimeout( 1200 );
-	await moveTo( 560, 330, 1200 );
+	await moveTo( 560, 300, 1200 );
 	await p.waitForTimeout( 1400 );
 
 	// 2. Its fields.
 	mark( 'fields' );
-	const rows = [ 'Author', 'Year', 'Genre', 'Status' ];
-	for ( const label of rows ) {
+	for ( const label of [ 'Author', 'Year', 'Genre', 'Status' ] ) {
 		const { y } = await boxOf( fr().locator( '.cortext-row-detail__property-label', { hasText: label } ).first() );
 		await moveTo( 700, y, 650 );
 		await p.waitForTimeout( 450 );
 	}
-	await p.waitForTimeout( 800 );
+	await p.waitForTimeout( 600 );
 
-	// 3. Into the collection.
+	// 3. Mention another page with @.
+	mark( 'mention' );
+	await scrollCanvas( 420 );
+	await p.waitForTimeout( 900 );
+	const intro = fr().locator( 'p.block-editor-rich-text__editable' ).first();
+	await clickOn( intro, 700 );
+	await p.keyboard.press( 'End' );
+	await p.keyboard.press( 'Enter' );
+	await typeText( 'Funnier than I remembered. More by @Jane' );
+	await p.waitForTimeout( 1300 );
+	await p.keyboard.press( 'Enter' );
+	await p.waitForTimeout( 1800 );
+
+	// 4. One page, several kinds: add the Recommendation trait.
+	mark( 'trait' );
+	await clearSelection();
+	// Leave room under "Add trait" for the picker to show Recommendation.
+	await scrollCanvas( 630 );
+	await p.waitForTimeout( 900 );
+	await clickOn( fr().getByRole( 'button', { name: 'Add trait' } ).first() );
+	await p.waitForTimeout( 1100 );
+	await clickOn( p.locator( '.components-popover button', { hasText: 'Recommendation' } ).first(), 700 );
+	await fr().getByText( 'Recommended by' ).first().waitFor( { timeout: 15000 } );
+	await clearSelection();
+	await p.waitForTimeout( 900 );
+	await moveTo( 760, 345, 900 ); // over the new properties
+	await p.waitForTimeout( 1200 );
+	await moveTo( 560, 22, 900 ); // "In 2 collections"
+	await p.waitForTimeout( 2000 );
+
+	// 5. Into the collection.
 	mark( 'collection' );
-	const crumbs = p.getByText( 'Bookshelf', { exact: true } );
-	let crumb = null;
-	for ( let i = 0; i < await crumbs.count(); i++ ) {
-		const bb = await crumbs.nth( i ).boundingBox();
-		if ( bb && bb.y < 48 ) {
-			crumb = crumbs.nth( i );
-			break;
-		}
-	}
-	await clickOn( crumb );
+	await openWithPalette( 'Bookshelf' );
 	await fr().locator( 'a.cortext-relation-ref', { hasText: 'Jane Austen' } ).nth( 1 ).waitFor( { timeout: 30000 } );
 	mark( 'table-ready' );
-	await p.evaluate( () => window.wp?.data?.dispatch( 'core/block-editor' ).clearSelectedBlock() );
-	await p.waitForTimeout( 600 );
-	await p.getByRole( 'button', { name: 'Close inspector' } ).click( { timeout: 800 } ).catch( () => {} );
-	await fr().locator( 'body' ).evaluate( () => window.scrollTo( { top: 330, behavior: 'smooth' } ) );
-	await moveTo( 560, 520, 900 );
+	await clearSelection();
+	await scrollCanvas( 330 );
+	await moveTo( 560, 470, 900 );
 	await p.waitForTimeout( 1600 );
 
-	// 4. The link goes both ways: open the author from the table.
+	// 6. The link goes both ways: open the author from the table.
 	mark( 'author' );
 	await clickOn( fr().locator( 'a.cortext-relation-ref', { hasText: 'Jane Austen' } ).nth( 1 ) );
 	await p.waitForTimeout( 2200 );
-	await moveTo( 980, 490, 900 );
+	await moveTo( 980, 450, 900 );
 	await p.waitForTimeout( 2200 );
 	await clickOn( p.getByRole( 'button', { name: 'Close' } ).last(), 700 );
 	await p.waitForTimeout( 1000 );
 
-	// 5. A wall of covers.
+	// 7. Plan it on a board, by status.
+	mark( 'board' );
+	await clickOn( fr().getByRole( 'button', { name: 'Layout' } ).first() );
+	await p.waitForTimeout( 600 );
+	await clickOn( p.getByRole( 'menuitemradio', { name: 'Board' } ), 600 );
+	await p.waitForTimeout( 1500 );
+	await clickOn( fr().getByRole( 'button', { name: 'Board columns' } ).first() );
+	await p.waitForTimeout( 600 );
+	await clickOn( p.getByRole( 'menuitemradio', { name: 'Status' } ), 600 );
+	await p.waitForTimeout( 1500 );
+	await clearSelection();
+	await scrollCanvas( 330 );
+	await p.waitForTimeout( 1000 );
+	await dragTo(
+		fr().getByRole( 'button', { name: 'Move: Emma' } ).first(),
+		fr().locator( 'section.cortext-board__column' ).filter( { hasText: /^\s*Finished/ } ).first()
+	);
+	await p.waitForTimeout( 1800 );
+
+	// 8. A wall of covers.
 	mark( 'grid' );
+	await clearSelection();
+	await scrollCanvas( 330 );
+	await p.waitForTimeout( 900 );
 	await clickOn( fr().getByRole( 'button', { name: 'Layout' } ).first() );
 	await p.waitForTimeout( 700 );
 	await clickOn( p.getByRole( 'menuitemradio', { name: 'Grid' } ), 600 );
 	await p.waitForTimeout( 1500 );
 	await moveTo( 1240, H - 40, 700 ); // out of the way, also deselects the block
 	await p.mouse.click( 1240, H - 40 );
-	await fr().locator( 'body' ).evaluate( () => window.scrollTo( { top: 470, behavior: 'smooth' } ) );
+	await scrollCanvas( 470 );
 	await p.waitForTimeout( 1200 );
-	await moveTo( 780, 370, 1000 );
+	await moveTo( 780, 330, 1000 );
+	await p.waitForTimeout( 2500 );
+
+	// 9. Bring a Notion export.
+	mark( 'import' );
+	// Settings opens on Import.
+	await clickOn( p.locator( '.cortext-sidebar' ).getByRole( 'button', { name: 'Settings' } ).last() );
+	await p.waitForTimeout( 1800 );
+	// Upload opens a drop zone; hand it the file as a drop would.
+	await clickOn( p.getByRole( 'button', { name: 'Upload' } ) );
+	await p.waitForTimeout( 900 );
+	await p.locator( 'input[type=file]' ).first().setInputFiles( NOTION_EXPORT );
+	await p.getByText( 'What should we bring over?' ).waitFor( { timeout: 60000 } );
+	await p.waitForTimeout( 800 );
+	await clickOn( p.getByRole( 'checkbox' ).first() );
+	await p.waitForTimeout( 500 );
+	await clickOn( p.getByRole( 'button', { name: /^Import/ } ).last() );
+	await p.getByText( /documents imported/ ).waitFor( { timeout: 90000 } );
+	await p.waitForTimeout( 1200 );
+	await clickOn( p.getByRole( 'button', { name: 'Open' } ).or( p.getByRole( 'link', { name: 'Open' } ) ).first() );
+	await fr().getByText( 'Middlemarch' ).first().waitFor( { timeout: 30000 } );
+	await p.waitForTimeout( 1200 );
+	await moveTo( 700, 420, 1000 );
 	await p.waitForTimeout( 2500 );
 	mark( 'end' );
 

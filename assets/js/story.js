@@ -19,7 +19,13 @@ if ( root ) {
 	const steps = [ ...root.querySelectorAll( '.cortext-story__step' ) ];
 	const reduceMotion = matchMedia( '(prefers-reduced-motion: reduce)' );
 
-	video.src = `${ videoBase }story-${ innerWidth * devicePixelRatio >= 1600 ? 1920 : 1280 }.mp4`;
+	// Scrubbing needs the whole video anyway, and playing it from memory lets
+	// it seek on any server, even one that ignores byte ranges.
+	const videoUrl = `${ videoBase }story-${ innerWidth * devicePixelRatio >= 1600 ? 1600 : 1280 }.mp4`;
+	fetch( videoUrl )
+		.then( ( response ) => response.blob() )
+		.then( ( blob ) => ( video.src = URL.createObjectURL( blob ) ) )
+		.catch( () => ( video.src = videoUrl ) );
 
 	// Step timings come from the recording, so a new one needs no edits here.
 	fetch( `${ videoBase }story-timings.json` )
@@ -176,8 +182,13 @@ if ( root ) {
 		page: async () => live.paths.book,
 		fields: async () => live.paths.book,
 		collection: async () => ( await setShelfLayout( 'table' ), live.paths.shelf ),
+		mention: async () => live.paths.book,
+		trait: async () => live.paths.book,
 		author: async () => live.paths.author,
+		board: async () => ( await setShelfLayout( 'board' ), live.paths.shelf ),
 		grid: async () => ( await setShelfLayout( 'grid' ), live.paths.shelf ),
+		// Bring your own export.
+		import: async () => 'settings/import',
 	};
 
 	const openLive = async () => {
