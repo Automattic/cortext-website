@@ -65,6 +65,9 @@ if ( root ) {
 	let shown = 0;
 	let seeking = false;
 	video.addEventListener( 'seeked', () => ( seeking = false ) );
+	// The arrow shows as soon as there is something to click. A click before
+	// the real thing has loaded waits for it behind "Starting…".
+	video.addEventListener( 'loadeddata', () => root.classList.add( 'is-ready' ), { once: true } );
 	const tick = () => {
 		const target = targetTime();
 		if ( ! seeking && video.readyState >= 2 ) {
@@ -152,7 +155,6 @@ if ( root ) {
 		live.client = client;
 		live.paths = JSON.parse( result.text );
 		status.textContent = 'Ready. Runs in your browser, saved there.';
-		root.classList.add( 'is-ready' );
 	};
 
 	// Shows Bookshelf as a table or a grid, to match the step.

@@ -21,7 +21,8 @@ const steps = story.steps.map( ( step, i ) => {
 	return { ...step, t0, t1 };
 } );
 
-const regions = steps.map( ( s ) => ( {
+// The first step opens on the whole app; a zoom of 1 means none.
+const regions = steps.filter( ( s ) => s.zoom.z > 1 ).map( ( s ) => ( {
 	t0: +( ( settle[ s.id ] ?? s.t0 ) + 0.5 ).toFixed( 2 ),
 	t1: +( s.t1 - 0.4 ).toFixed( 2 ),
 	z: s.zoom.z,
