@@ -12,6 +12,15 @@ $cortext_story_video = get_theme_file_uri( 'assets/video/' );
 <div id="product" class="wp-block-group alignfull cortext-story-wrap"><!-- wp:html -->
 <section class="cortext-story" data-video="<?php echo esc_url( $cortext_story_video ); ?>" aria-label="<?php esc_attr_e( 'Cortext, step by step', 'cortext-website' ); ?>">
 	<div class="cortext-story__steps">
+		<div class="cortext-story__step cortext-story__lead" data-id="intro">
+			<h1><?php esc_html_e( 'Your knowledge should outlive the tool.', 'cortext-website' ); ?></h1>
+			<p><?php esc_html_e( 'Nested pages, typed collections, relations and rollups. Built on WordPress, so nothing you write is locked to one app.', 'cortext-website' ); ?></p>
+			<div class="wp-block-buttons cortext-story__ctas">
+				<div class="wp-block-button"><button type="button" class="wp-block-button__link wp-element-button cortext-story__try-button"><?php esc_html_e( 'Try it in your browser', 'cortext-website' ); ?></button></div>
+				<div class="wp-block-button is-style-outline"><a class="wp-block-button__link wp-element-button" href="/download/"><?php esc_html_e( 'Download', 'cortext-website' ); ?></a></div>
+			</div>
+			<p class="cortext-story__runs"><?php esc_html_e( 'Runs as a Mac app, on your own WordPress site, or in your browser. Scroll to see it work.', 'cortext-website' ); ?></p>
+		</div>
 		<div class="cortext-story__step" data-id="page"><h2><?php esc_html_e( 'Every book gets a page.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'A cover, its details, and room to write about it.', 'cortext-website' ); ?></p></div>
 		<div class="cortext-story__step" data-id="fields"><h2><?php esc_html_e( 'Fields when they help.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Author, year, genre, status. The writing stays where it was.', 'cortext-website' ); ?></p></div>
 		<div class="cortext-story__step" data-id="mention"><h2><?php esc_html_e( 'Mention anything with @.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Type @ and pick a page. It becomes a link, icon and all.', 'cortext-website' ); ?></p></div>

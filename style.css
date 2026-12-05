@@ -1080,14 +1080,52 @@ a:hover {
 .cortext-story {
 	display: grid;
 	gap: 48px;
-	grid-template-columns: 320px 1fr;
+	grid-template-columns: 360px 1fr;
 	margin: 0 auto;
 	max-width: 1360px;
-	padding: 0 32px;
+	/* Room above the frame for the arrow. */
+	padding: 140px 32px 0;
 }
 
 .cortext-story__steps {
-	padding: 25vh 0 45vh;
+	padding: 0 0 45vh;
+}
+
+/* The intro opens the page next to the first frame of the recording. */
+.cortext-story__step.cortext-story__lead {
+	justify-content: flex-start;
+	min-height: calc(100vh - 220px);
+	opacity: 1;
+}
+
+.cortext-story .cortext-story__lead h1 {
+	font-size: clamp(2.4rem, 3.6vw, 3.4rem);
+	letter-spacing: -0.035em;
+	line-height: 1.05;
+	margin: 0;
+	text-wrap: balance;
+}
+
+.cortext-story .cortext-story__lead > p:first-of-type {
+	font-size: 1.15rem;
+	margin-top: 20px;
+}
+
+.cortext-story__ctas {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-top: 28px;
+}
+
+.cortext-story__ctas button {
+	cursor: pointer;
+	font: inherit;
+}
+
+.cortext-story .cortext-story__runs {
+	font-size: 0.9rem;
+	margin-top: 20px;
 }
 
 .cortext-story__step {
@@ -1311,7 +1349,38 @@ a:hover {
 @media (max-width: 900px) {
 	.cortext-story {
 		grid-template-columns: 1fr;
-		padding: 0 12px;
+		padding: 24px 12px 0;
+	}
+
+	/* The intro reads first, then the recording sticks below the header. */
+	.cortext-story__steps {
+		display: contents;
+	}
+
+	.cortext-story__step.cortext-story__lead {
+		min-height: 0;
+		order: -2;
+		padding: 0 4px 20px;
+	}
+
+	.cortext-story .cortext-story__lead h1 {
+		font-size: clamp(1.9rem, 8.5vw, 2.6rem);
+	}
+
+	.cortext-story .cortext-story__runs {
+		display: none;
+	}
+
+	.cortext-story__step.cortext-story__lead > * {
+		clip: auto;
+		height: auto;
+		overflow: visible;
+		position: static;
+		width: auto;
+	}
+
+	.cortext-story__step:last-child {
+		margin-bottom: 30vh;
 	}
 
 	.cortext-story__sticky {

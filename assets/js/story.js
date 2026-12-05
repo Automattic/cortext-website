@@ -34,7 +34,9 @@ if ( root ) {
 		.then( ( timings ) => {
 			const end = timings.at( -1 ).t1;
 			for ( const step of steps ) {
-				const timing = timings.find( ( t ) => t.id === step.dataset.id ) ?? { t0: end, t1: end };
+				// The intro holds the opening frame; the final step, the last one.
+				const at = step.hasAttribute( 'data-final' ) ? end : 0;
+				const timing = timings.find( ( t ) => t.id === step.dataset.id ) ?? { t0: at, t1: at };
 				step.dataset.t0 = timing.t0;
 				step.dataset.t1 = timing.t1;
 			}
@@ -48,17 +50,22 @@ if ( root ) {
 				return 0;
 			}
 			const box = step.getBoundingClientRect();
+			// Not there yet: hold this step's first frame.
+			if ( box.top > middle ) {
+				return +step.dataset.t0;
+			}
 			if ( middle >= box.top && middle < box.bottom ) {
 				if ( ! step.classList.contains( 'is-active' ) ) {
 					steps.forEach( ( s ) => s.classList.toggle( 'is-active', s === step ) );
-					caption.innerHTML = step.innerHTML;
+					// The intro already shows above the recording on phones.
+					caption.innerHTML = step.classList.contains( 'cortext-story__lead' ) ? '' : step.innerHTML;
 					root.classList.toggle( 'is-final', step.hasAttribute( 'data-final' ) );
 				}
 				const progress = ( middle - box.top ) / box.height;
 				return +step.dataset.t0 + progress * ( step.dataset.t1 - step.dataset.t0 );
 			}
 		}
-		return steps[ 0 ].getBoundingClientRect().top > middle ? +( steps[ 0 ].dataset.t0 ?? 0 ) : +steps.at( -1 ).dataset.t1;
+		return +steps.at( -1 ).dataset.t1;
 	};
 
 	// Seek only once the previous seek is done, easing toward the target, so a
@@ -216,6 +223,7 @@ if ( root ) {
 
 	// Where each step continues in the real app, and how Bookshelf shows.
 	const destinations = {
+		intro: { name: 'Pride and Prejudice', path: () => live.paths.book },
 		page: { name: 'Pride and Prejudice', path: () => live.paths.book },
 		fields: { name: 'Pride and Prejudice', path: () => live.paths.book },
 		mention: { name: 'Pride and Prejudice', path: () => live.paths.book },
@@ -298,6 +306,7 @@ if ( root ) {
 		openLive();
 	} );
 	video.addEventListener( 'click', openLive );
+	root.querySelector( '.cortext-story__try-button' )?.addEventListener( 'click', openLive );
 	video.addEventListener( 'keydown', ( event ) => {
 		if ( event.key === 'Enter' || event.key === ' ' ) {
 			event.preventDefault();
