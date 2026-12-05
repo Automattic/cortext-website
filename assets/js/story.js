@@ -216,16 +216,16 @@ if ( root ) {
 
 	// Where each step continues in the real app, and how Bookshelf shows.
 	const destinations = {
-		page: { path: () => live.paths.book },
-		fields: { path: () => live.paths.book },
-		mention: { path: () => live.paths.book },
-		trait: { path: () => live.paths.book },
-		collection: { path: () => live.paths.shelf, layout: 'table' },
-		author: { path: () => live.paths.author },
-		board: { path: () => live.paths.shelf, layout: 'board' },
-		grid: { path: () => live.paths.shelf, layout: 'grid' },
+		page: { name: 'Pride and Prejudice', path: () => live.paths.book },
+		fields: { name: 'Pride and Prejudice', path: () => live.paths.book },
+		mention: { name: 'Pride and Prejudice', path: () => live.paths.book },
+		trait: { name: 'Pride and Prejudice', path: () => live.paths.book },
+		collection: { name: 'Bookshelf', path: () => live.paths.shelf, layout: 'table' },
+		author: { name: 'Jane Austen', path: () => live.paths.author },
+		board: { name: 'Bookshelf', path: () => live.paths.shelf, layout: 'board' },
+		grid: { name: 'Bookshelf', path: () => live.paths.shelf, layout: 'grid' },
 		// Bring your own export.
-		import: { path: () => 'settings/import' },
+		import: { name: 'Import', path: () => 'settings/import' },
 	};
 
 	const openLive = async () => {
@@ -237,8 +237,9 @@ if ( root ) {
 		booting ??= boot();
 		status.textContent = progress.caption;
 		await booting;
-		stage( 'Opening it where the tour was…', 100 );
 		const destination = destinations[ step?.dataset.id ] ?? destinations.grid;
+		// Not in the sample content yet: Cortext opens on its home.
+		stage( destination.path() ? `Opening ${ destination.name }…` : 'Opening Cortext…', 100 );
 		const path = destination.path();
 		const url = '/wp-admin/admin.php?page=cortext' + ( path ? '&p=/' + path : '' );
 		if ( destination.layout ) {
