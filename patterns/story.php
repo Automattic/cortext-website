@@ -24,10 +24,11 @@ $cortext_story_video = get_theme_file_uri( 'assets/video/' );
 		<div class="cortext-story__step" data-final><h2><?php esc_html_e( 'Now it is yours.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'That was a recording. This one is real: a full Cortext workspace running in your browser, saved there until you clear it.', 'cortext-website' ); ?></p></div>
 	</div>
 	<div class="cortext-story__sticky">
-		<div class="cortext-story__try" aria-hidden="true"><svg viewBox="0 0 210 150"><text x="8" y="44" transform="rotate(-8 60 40)"><?php esc_html_e( 'Try me', 'cortext-website' ); ?></text><path d="M30 66 C 52 118, 120 132, 186 112" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M166 96 L 189 111 L 168 130" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+		<div class="cortext-story__try" aria-hidden="true"><svg viewBox="0 0 190 170"><text x="4" y="40" transform="rotate(-6 60 30)"><?php esc_html_e( 'Try me', 'cortext-website' ); ?></text><path d="M120 34 C 168 52, 172 104, 132 152" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M118 128 L 131 154 L 154 139" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 		<div class="cortext-story__frame">
 			<video muted playsinline preload="auto" tabindex="0" role="button" aria-label="<?php esc_attr_e( 'Open this step in a real Cortext, running in your browser', 'cortext-website' ); ?>"></video>
-			<div class="cortext-story__live"><div><button type="button"><?php esc_html_e( 'Open your own copy', 'cortext-website' ); ?></button><small><?php esc_html_e( 'Runs in your browser. No account.', 'cortext-website' ); ?></small></div></div>
+			<div class="cortext-story__live"><div><button type="button"><?php esc_html_e( 'Open your own copy', 'cortext-website' ); ?></button><small aria-live="polite"><?php esc_html_e( 'Runs in your browser. No account.', 'cortext-website' ); ?></small><div class="cortext-story__progress" aria-hidden="true"><i></i></div></div></div>
+			<button type="button" class="cortext-story__back"><?php esc_html_e( 'Back to the tour', 'cortext-website' ); ?></button>
 			<iframe title="<?php esc_attr_e( 'Cortext running in your browser', 'cortext-website' ); ?>" tabindex="-1"></iframe>
 		</div>
 		<div class="cortext-story__caption" aria-hidden="true"></div>

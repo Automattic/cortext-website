@@ -15,6 +15,7 @@ if ( root ) {
 	const iframe = root.querySelector( 'iframe' );
 	const caption = root.querySelector( '.cortext-story__caption' );
 	const status = root.querySelector( '.cortext-story__live small' );
+	const bar = root.querySelector( '.cortext-story__progress i' );
 	const arrow = root.querySelector( '.cortext-story__try' );
 	const steps = [ ...root.querySelectorAll( '.cortext-story__step' ) ];
 	const reduceMotion = matchMedia( '(prefers-reduced-motion: reduce)' );
@@ -103,8 +104,27 @@ if ( root ) {
 	const live = {};
 	let booting = null;
 
+	// Progress while it loads. Each stage is real (Playground reports when it
+	// connects and when each setup step ends); the bar eases toward the end
+	// of the current stage meanwhile, so it never looks stuck.
+	const progress = { shown: 0, target: 0, caption: '' };
+	const stage = ( caption, target ) => {
+		progress.caption = caption;
+		progress.target = target;
+		if ( root.classList.contains( 'is-starting' ) ) {
+			status.textContent = caption;
+		}
+	};
+	const animateProgress = () => {
+		progress.shown += ( progress.target - progress.shown ) * 0.04;
+		bar.style.transform = `scaleX(${ progress.shown / 100 })`;
+		requestAnimationFrame( animateProgress );
+	};
+	requestAnimationFrame( animateProgress );
+
 	const boot = async () => {
 		const saved = localStorage.getItem( SITE ) === 'saved';
+		stage( saved ? 'Opening your copy…' : 'Downloading WordPress…', saved ? 80 : 45 );
 		const playground = await import( 'https://playground.wordpress.net/client/index.js' );
 		const mount = {
 			device: { type: 'opfs', path: SITE },
@@ -129,6 +149,7 @@ if ( root ) {
 				  },
 			shouldInstallWordPress: ! saved,
 			mounts: saved ? [ mount ] : [],
+			onClientConnected: () => ! saved && stage( 'Installing Cortext and its sample library…', 92 ),
 		} );
 		await client.isReady();
 		if ( ! saved ) {
@@ -154,10 +175,10 @@ if ( root ) {
 		} );
 		live.client = client;
 		live.paths = JSON.parse( result.text );
-		status.textContent = 'Ready. Runs in your browser, saved there.';
+		stage( 'Ready. Runs in your browser, saved there.', 95 );
 	};
 
-	// Shows Bookshelf as a table or a grid, to match the step.
+	// Shows Bookshelf as a table, a board or a grid, to match the step.
 	const setShelfLayout = ( type ) =>
 		live.client.run( {
 			code: `<?php require '/wordpress/wp-load.php';
@@ -167,7 +188,22 @@ if ( root ) {
 				$walk = function ( &$blocks ) use ( &$walk ) {
 					foreach ( $blocks as &$block ) {
 						if ( 'cortext/data-view' === $block['blockName'] ) {
-							$block['attrs']['view']['type'] = '${ type }';
+							$view = $block['attrs']['view'];
+							$layout = (array) ( $view['layoutByType']['${ type }'] ?? array() );
+							if ( 'board' === '${ type }' ) {
+								// Columns by Status, as in the recording.
+								foreach ( $view['fields'] ?? array() as $key ) {
+									$field_id = (int) str_replace( 'field-', '', $key );
+									if ( $field_id && 'Status' === get_post_field( 'post_title', $field_id ) ) {
+										$layout['groupField'] = 'field-' . $field_id;
+									}
+								}
+							}
+							// The active layout lives in both places, as the app saves it.
+							$view['type'] = '${ type }';
+							$view['layout'] = $layout;
+							$view['layoutByType']['${ type }'] = $layout;
+							$block['attrs']['view'] = $view;
 							return true;
 						}
 						if ( ! empty( $block['innerBlocks'] ) && $walk( $block['innerBlocks'] ) ) { return true; }
@@ -178,19 +214,18 @@ if ( root ) {
 				wp_update_post( wp_slash( array( 'ID' => $p[0]->ID, 'post_content' => serialize_blocks( $blocks ) ) ) );`,
 		} );
 
-	// Where each step continues in the real app. Until the sample content has
-	// a document, the app opens on its home.
+	// Where each step continues in the real app, and how Bookshelf shows.
 	const destinations = {
-		page: async () => live.paths.book,
-		fields: async () => live.paths.book,
-		collection: async () => ( await setShelfLayout( 'table' ), live.paths.shelf ),
-		mention: async () => live.paths.book,
-		trait: async () => live.paths.book,
-		author: async () => live.paths.author,
-		board: async () => ( await setShelfLayout( 'board' ), live.paths.shelf ),
-		grid: async () => ( await setShelfLayout( 'grid' ), live.paths.shelf ),
+		page: { path: () => live.paths.book },
+		fields: { path: () => live.paths.book },
+		mention: { path: () => live.paths.book },
+		trait: { path: () => live.paths.book },
+		collection: { path: () => live.paths.shelf, layout: 'table' },
+		author: { path: () => live.paths.author },
+		board: { path: () => live.paths.shelf, layout: 'board' },
+		grid: { path: () => live.paths.shelf, layout: 'grid' },
 		// Bring your own export.
-		import: async () => 'settings/import',
+		import: { path: () => 'settings/import' },
 	};
 
 	const openLive = async () => {
@@ -199,16 +234,63 @@ if ( root ) {
 		}
 		const step = steps.find( ( s ) => s.classList.contains( 'is-active' ) );
 		root.classList.add( 'is-starting' );
-		status.textContent = 'Starting WordPress in your browser…';
 		booting ??= boot();
+		status.textContent = progress.caption;
 		await booting;
-		const path = await ( destinations[ step?.dataset.id ] ?? destinations.grid )();
-		await live.client.goTo( '/wp-admin/admin.php?page=cortext' + ( path ? '&p=/' + path : '' ) );
+		stage( 'Opening it where the tour was…', 100 );
+		const destination = destinations[ step?.dataset.id ] ?? destinations.grid;
+		const path = destination.path();
+		const url = '/wp-admin/admin.php?page=cortext' + ( path ? '&p=/' + path : '' );
+		if ( destination.layout ) {
+			await setShelfLayout( destination.layout );
+		}
+		// The first time Cortext opens the board it saves it back without its
+		// grouping. Wait for that save, then set it again and reload.
+		const fixBoard = 'board' === destination.layout && ! live.boardSet;
+		const shelfModified = () =>
+			live.client
+				.run( { code: `<?php require '/wordpress/wp-load.php'; echo get_post_field( 'post_modified_gmt', ${ parseInt( String( live.paths.shelf ).split( '-' ).pop(), 10 ) || 0 } );` } )
+				.then( ( result ) => result.text );
+		const before = fixBoard ? await shelfModified() : '';
+		await live.client.goTo( url );
+		if ( fixBoard ) {
+			live.boardSet = true;
+			for ( let i = 0; i < 20 && ( await shelfModified() ) === before; i++ ) {
+				await new Promise( ( resolve ) => setTimeout( resolve, 500 ) );
+			}
+			await setShelfLayout( 'board' );
+			await live.client.goTo( '/wp-admin/' );
+			await live.client.goTo( url );
+		}
+		live.step = step;
 		root.classList.remove( 'is-starting' );
 		root.classList.add( 'is-live' );
 		iframe.tabIndex = 0;
 		iframe.focus();
 	};
+
+	// Back to the recording. The copy stays loaded, so trying again is quick.
+	const closeLive = () => {
+		if ( ! root.classList.contains( 'is-live' ) ) {
+			return;
+		}
+		root.classList.remove( 'is-live' );
+		iframe.tabIndex = -1;
+		video.focus( { preventScroll: true } );
+	};
+	root.querySelector( '.cortext-story__back' ).addEventListener( 'click', closeLive );
+	addEventListener( 'keydown', ( event ) => event.key === 'Escape' && closeLive() );
+	// Scrolling on to another step goes back to the tour too.
+	addEventListener(
+		'scroll',
+		() => {
+			const active = steps.find( ( s ) => s.classList.contains( 'is-active' ) );
+			if ( live.step && active && active !== live.step ) {
+				closeLive();
+			}
+		},
+		{ passive: true }
+	);
 
 	root.querySelector( '.cortext-story__live button' ).addEventListener( 'click', ( event ) => {
 		event.stopPropagation();
