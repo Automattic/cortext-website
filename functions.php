@@ -67,6 +67,36 @@ function cortext_website_enqueue_story() {
 add_action( 'wp_enqueue_scripts', 'cortext_website_enqueue_story' );
 
 /**
+ * Count visits and events with Umami and Matomo, on the live site only, so
+ * staging and local copies never mix into the numbers. Neither sets cookies.
+ */
+function cortext_website_enqueue_analytics() {
+	wp_enqueue_script(
+		'cortext-website-analytics',
+		get_theme_file_uri( 'assets/js/analytics.js' ),
+		array(),
+		wp_get_theme()->get( 'Version' ),
+		array( 'strategy' => 'defer' )
+	);
+	if ( 'cortext.digital' !== wp_parse_url( home_url(), PHP_URL_HOST ) || is_user_logged_in() ) {
+		return;
+	}
+	wp_add_inline_script(
+		'cortext-website-analytics',
+		'window.cortextAnalytics = ' . wp_json_encode(
+			array(
+				'umamiScript'  => 'https://umami.priethor.com/script.js',
+				'umamiWebsite' => '4ccadad9-34da-4882-95fe-d5a1af5776b6',
+				'matomoUrl'    => 'https://metricas.priethor.com/',
+				'matomoSite'   => '2',
+			)
+		) . ';',
+		'before'
+	);
+}
+add_action( 'wp_enqueue_scripts', 'cortext_website_enqueue_analytics' );
+
+/**
  * Keep public discussion disabled. The site does not expose a comment form.
  */
 function cortext_website_disable_comments_support() {

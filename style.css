@@ -1156,7 +1156,7 @@ a:hover {
 	height: fit-content;
 	position: sticky;
 	/* Clear the sticky site header, and leave room for the arrow above. */
-	top: max(10vh, 200px);
+	top: max(10vh, 230px);
 }
 
 .cortext-story__frame {
@@ -1166,10 +1166,10 @@ a:hover {
 	border-radius: 12px;
 	box-shadow: 0 40px 100px -40px rgba(0, 0, 0, 0.9);
 	margin-left: auto;
-	max-height: calc(100vh - 240px);
+	max-height: calc(100vh - 270px);
 	overflow: hidden;
 	position: relative;
-	width: min(100%, (100vh - 240px) * 16 / 9);
+	width: min(100%, (100vh - 270px) * 16 / 9);
 }
 
 .cortext-story video {
@@ -1191,7 +1191,7 @@ a:hover {
 	opacity: 0;
 	pointer-events: none;
 	position: absolute;
-	top: -128px;
+	top: -122px;
 	transform: translateY(var(--bob, 0px)) rotate(var(--sway, 0deg));
 	transform-origin: 70% 90%;
 	transition: opacity 500ms ease;
@@ -1346,6 +1346,135 @@ a:hover {
 	display: none;
 }
 
+/* While the recording downloads: the first frame, and how far along it is. */
+.cortext-story video {
+	object-fit: cover;
+}
+
+.cortext-story__loader {
+	align-items: center;
+	background: rgba(2, 8, 23, 0.55);
+	color: var(--wp--preset--color--white);
+	display: flex;
+	flex-direction: column;
+	font-size: 14px;
+	gap: 14px;
+	inset: 0;
+	justify-content: center;
+	opacity: 0;
+	pointer-events: none;
+	position: absolute;
+	transition: opacity 400ms ease;
+	z-index: 2;
+}
+
+.cortext-story.is-loading .cortext-story__loader {
+	opacity: 1;
+}
+
+.cortext-story__loader-mark {
+	display: grid;
+	height: 96px;
+	place-items: center;
+	position: relative;
+	width: 96px;
+}
+
+.cortext-story__loader-mark svg {
+	inset: 0;
+	position: absolute;
+	transform: rotate(-90deg);
+}
+
+.cortext-story__loader-mark circle {
+	fill: rgba(2, 8, 23, 0.6);
+	stroke: rgba(85, 230, 255, 0.18);
+	stroke-width: 4;
+}
+
+.cortext-story__loader-mark .cortext-story__loader-ring {
+	fill: none;
+	stroke: var(--wp--preset--color--cyan);
+	stroke-dasharray: 100;
+	stroke-dashoffset: 96;
+	stroke-linecap: round;
+	transition: stroke-dashoffset 200ms linear;
+}
+
+.cortext-story__loader-mark img {
+	animation: cortext-story-breathe 1.8s ease-in-out infinite;
+	position: relative;
+}
+
+@keyframes cortext-story-breathe {
+	0%, 100% {
+		opacity: 0.85;
+		transform: scale(0.94);
+	}
+
+	50% {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+.cortext-story__loader-label {
+	background: rgba(2, 8, 23, 0.75);
+	border-radius: 999px;
+	font-variant-numeric: tabular-nums;
+	padding: 4px 12px;
+}
+
+/* Until the first scroll: scrolling is how the tour plays. */
+.cortext-story__scroll {
+	align-items: center;
+	background: rgba(2, 8, 23, 0.85);
+	border: 1px solid var(--wp--preset--color--border);
+	border-radius: 999px;
+	bottom: 22px;
+	color: var(--wp--preset--color--white);
+	display: flex;
+	font-size: 14px;
+	font-weight: 600;
+	gap: 6px;
+	/* Under the intro, in the text column. */
+	left: max(32px, (100vw - 1360px) / 2 + 32px);
+	padding: 9px 14px 9px 18px;
+	pointer-events: none;
+	position: fixed;
+	transition: opacity 400ms ease;
+	white-space: nowrap;
+	z-index: 20;
+}
+
+.cortext-story__scroll svg {
+	animation: cortext-story-nudge 1.6s ease-in-out infinite;
+	color: var(--wp--preset--color--cyan);
+}
+
+@keyframes cortext-story-nudge {
+	0%, 100% {
+		transform: translateY(-2px);
+	}
+
+	50% {
+		transform: translateY(3px);
+	}
+}
+
+.cortext-story.has-scrolled .cortext-story__scroll,
+.cortext-story.is-live .cortext-story__scroll {
+	opacity: 0;
+}
+
+.cortext-story__count {
+	color: var(--wp--preset--color--cyan);
+	display: block;
+	font-size: 0.8rem;
+	font-weight: 600;
+	margin-bottom: 6px;
+}
+
 @media (max-width: 900px) {
 	.cortext-story {
 		grid-template-columns: 1fr;
@@ -1396,8 +1525,12 @@ a:hover {
 		width: 100%;
 	}
 
+	/* Smaller, over the right of the frame, pointing down at it. */
 	.cortext-story__try {
-		display: none;
+		left: auto;
+		right: 8px;
+		top: -92px;
+		width: 100px;
 	}
 
 	.cortext-story__steps {
@@ -1419,24 +1552,66 @@ a:hover {
 
 	.cortext-story__caption {
 		display: block;
-		min-height: 7.5em;
-		padding: 16px 4px 0;
+		min-height: 8.5em;
+		opacity: 0;
+		padding: 18px 6px 8px;
+		transform: translateY(6px);
+		transition: opacity 250ms ease, transform 250ms ease;
+	}
+
+	.cortext-story__caption.is-in {
+		opacity: 1;
+		transform: none;
 	}
 
 	.cortext-story__caption h2 {
-		font-size: 1.4rem;
+		font-size: 1.3rem;
 		line-height: 1.2;
 	}
 
 	.cortext-story__caption p {
 		font-size: 1rem;
+		line-height: 1.5;
 		margin-top: 6px;
+	}
+
+	.cortext-story__scroll {
+		bottom: 16px;
+		left: 50%;
+		transform: translateX(-50%);
+	}
+
+	.cortext-story__loader {
+		gap: 10px;
+	}
+
+	.cortext-story__loader-mark {
+		height: 72px;
+		width: 72px;
+	}
+
+	.cortext-story__loader-mark img {
+		height: 42px;
+		width: 42px;
+	}
+
+	/* Room for the arrow between the intro and the frame. */
+	.cortext-story__step.cortext-story__lead {
+		padding-bottom: 96px;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.cortext-story__try {
 		transform: none;
+	}
+
+	.cortext-story__scroll svg {
+		animation: none;
+	}
+
+	.cortext-story__loader-mark img {
+		animation: none;
 	}
 
 	html {

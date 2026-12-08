@@ -20,6 +20,9 @@ const WINDOW_CHROME = 87;
 	const ctx = await b.newContext( { viewport: null } );
 	const p = await ctx.newPage();
 	const fr = () => p.frameLocator( 'iframe[name="editor-canvas"]' );
+	// A busy machine can take a while to load the app the first time.
+	p.setDefaultTimeout( 60000 );
+	p.setDefaultNavigationTimeout( 120000 );
 
 	// Set up off camera: open the book, close the inspector.
 	await p.goto( B + '/wp-admin/admin.php?page=cortext' );
@@ -62,7 +65,10 @@ const WINDOW_CHROME = 87;
 	const now = () => Date.now() / 1000 - t0;
 	const events = [ { type: 'header', display: { w: W, h: H }, scale: 1 } ];
 	const marks = [];
-	const mark = ( name ) => marks.push( { name, t: now() } );
+	const mark = ( name ) => {
+		marks.push( { name, t: now() } );
+		console.log( 'step', name );
+	};
 
 	let cur = { x: 900, y: 500 };
 	const ease = ( t ) => ( t < 0.5 ? 4 * t * t * t : 1 - Math.pow( -2 * t + 2, 3 ) / 2 );
@@ -147,7 +153,7 @@ const WINDOW_CHROME = 87;
 	await clickOn( intro, 700 );
 	await p.keyboard.press( 'End' );
 	await p.keyboard.press( 'Enter' );
-	await typeText( 'Funnier than I remembered. More by @Jane' );
+	await typeText( 'Next on the list: more by @Jane' );
 	await p.waitForTimeout( 1300 );
 	await p.keyboard.press( 'Enter' );
 	await p.waitForTimeout( 1800 );
@@ -162,14 +168,27 @@ const WINDOW_CHROME = 87;
 	await p.waitForTimeout( 1100 );
 	await clickOn( p.locator( '.components-popover button', { hasText: 'Recommendation' } ).first(), 700 );
 	await fr().getByText( 'Recommended by' ).first().waitFor( { timeout: 15000 } );
-	await clearSelection();
-	await p.waitForTimeout( 900 );
-	await moveTo( 760, 345, 900 ); // over the new properties
-	await p.waitForTimeout( 1200 );
-	await moveTo( 560, 22, 900 ); // "In 2 collections"
-	await p.waitForTimeout( 2000 );
+	await p.waitForTimeout( 700 );
+	// Its own properties: say why.
+	await clickOn( fr().locator( '.cortext-row-detail__property', { hasText: 'Why' } ).first(), 700 );
+	await p.waitForTimeout( 400 );
+	await typeText( 'Funnier than I remembered.' );
+	await p.keyboard.press( 'Enter' );
+	await p.waitForTimeout( 1400 );
 
-	// 5. Into the collection.
+	// 5. The same document, in both collections.
+	mark( 'both' );
+	await clickOn( p.getByRole( 'button', { name: /In 2 collections/ } ).first() );
+	await p.waitForTimeout( 1300 );
+	await clickOn( p.locator( '.components-popover a, .components-popover button, [role=menuitem]', { hasText: 'Recommendations' } ).first(), 700 );
+	await p.waitForTimeout( 2600 );
+	await p.getByRole( 'button', { name: 'Close inspector' } ).click( { timeout: 800 } ).catch( () => {} );
+	await moveTo( 480, 22, 900 ); // the breadcrumb: Recommendations
+	await p.waitForTimeout( 1500 );
+	await moveTo( 560, 330, 900 ); // Recommendation first, Book below
+	await p.waitForTimeout( 2200 );
+
+	// 6. Into the collection.
 	mark( 'collection' );
 	await openWithPalette( 'Bookshelf' );
 	await fr().locator( 'a.cortext-relation-ref', { hasText: 'Jane Austen' } ).nth( 1 ).waitFor( { timeout: 30000 } );
@@ -179,7 +198,7 @@ const WINDOW_CHROME = 87;
 	await moveTo( 560, 470, 900 );
 	await p.waitForTimeout( 1600 );
 
-	// 6. The link goes both ways: open the author from the table.
+	// 7. The link goes both ways: open the author from the table.
 	mark( 'author' );
 	await clickOn( fr().locator( 'a.cortext-relation-ref', { hasText: 'Jane Austen' } ).nth( 1 ) );
 	await p.waitForTimeout( 2200 );
@@ -188,7 +207,7 @@ const WINDOW_CHROME = 87;
 	await clickOn( p.getByRole( 'button', { name: 'Close' } ).last(), 700 );
 	await p.waitForTimeout( 1000 );
 
-	// 7. Plan it on a board, by status.
+	// 8. Plan it on a board, by status.
 	mark( 'board' );
 	await clickOn( fr().getByRole( 'button', { name: 'Layout' } ).first() );
 	await p.waitForTimeout( 600 );
@@ -207,7 +226,7 @@ const WINDOW_CHROME = 87;
 	);
 	await p.waitForTimeout( 1800 );
 
-	// 8. A wall of covers.
+	// 9. A wall of covers.
 	mark( 'grid' );
 	await clearSelection();
 	await scrollCanvas( 330 );
@@ -223,7 +242,7 @@ const WINDOW_CHROME = 87;
 	await moveTo( 780, 330, 1000 );
 	await p.waitForTimeout( 2500 );
 
-	// 9. Bring a Notion export.
+	// 10. Bring a Notion export.
 	mark( 'import' );
 	// Settings opens on Import.
 	await clickOn( p.locator( '.cortext-sidebar' ).getByRole( 'button', { name: 'Settings' } ).last() );

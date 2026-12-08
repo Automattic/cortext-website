@@ -25,9 +25,16 @@ command -v ffmpeg >/dev/null || { echo "ffmpeg is required." >&2; exit 1; }
 
 mkdir -p "$OUT"
 
+# WP-CLI, downloaded once and kept: Playground's own download fails now and then.
+WPCLI="${XDG_CACHE_HOME:-$HOME/.cache}/cortext-record-story/wp-cli.phar"
+if [ ! -s "$WPCLI" ]; then
+	mkdir -p "$(dirname "$WPCLI")"
+	curl -fsSL --retry 3 -o "$WPCLI" https://playground.wordpress.net/wp-cli.phar
+fi
+
 # 1. A fresh Cortext with the sample content and no tour.
 TOUR_OFF="<?php require '/wordpress/wp-load.php'; \$u = get_user_by( 'login', 'admin' ); update_user_meta( \$u->ID, 'cortext_tour', array( 'off' => true, 'done' => array() ) );"
-MOUNTS=()
+MOUNTS=( "--mount=$WPCLI:/wp-cli/wp-cli.phar" )
 if [ -n "$PLUGIN" ]; then
 	INSTALL='{ "step": "activatePlugin", "pluginPath": "cortext/cortext.php" }'
 	for d in cortext.php includes build vendor seed-assets templates assets; do
@@ -36,24 +43,25 @@ if [ -n "$PLUGIN" ]; then
 else
 	INSTALL='{ "step": "installPlugin", "pluginData": { "resource": "wordpress.org/plugins", "slug": "cortext" }, "options": { "activate": true } }'
 fi
-cat > "$OUT/blueprint.json" <<JSON
+# Playground reads the folder around the blueprint, so keep it apart from
+# the frames and videos in out/.
+BLUEPRINT_DIR="$(mktemp -d)"
+cat > "$BLUEPRINT_DIR/blueprint.json" <<JSON
 {
 	"preferredVersions": { "php": "8.3", "wp": "latest" },
-	"features": { "networking": true },
-	"extraLibraries": [ "wp-cli" ],
 	"login": true,
 	"steps": [
 		$INSTALL,
-		{ "step": "wp-cli", "command": "wp cortext seed" },
+		{ "step": "wp-cli", "command": "wp cortext seed", "wpCliPath": "/wp-cli/wp-cli.phar" },
 		{ "step": "runPHP", "code": $(printf '%s' "$TOUR_OFF" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))') }
 	]
 }
 JSON
 
 echo "Starting Cortext on port ${PORT}…"
-npx -y @wp-playground/cli@latest server --blueprint="$OUT/blueprint.json" --port="$PORT" --login ${MOUNTS[@]+"${MOUNTS[@]}"} > "$OUT/server.log" 2>&1 &
+npx -y @wp-playground/cli@latest server --blueprint="$BLUEPRINT_DIR/blueprint.json" --port="$PORT" --login "${MOUNTS[@]}" > "$OUT/server.log" 2>&1 &
 SERVER=$!
-trap 'kill $SERVER 2>/dev/null || true' EXIT
+trap 'kill $SERVER 2>/dev/null || true; rm -rf "$BLUEPRINT_DIR"' EXIT
 until grep -q "Ready!" "$OUT/server.log"; do
 	kill -0 $SERVER 2>/dev/null || { cat "$OUT/server.log" >&2; exit 1; }
 	sleep 2

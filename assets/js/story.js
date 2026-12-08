@@ -19,14 +19,80 @@ if ( root ) {
 	const arrow = root.querySelector( '.cortext-story__try' );
 	const steps = [ ...root.querySelectorAll( '.cortext-story__step' ) ];
 	const reduceMotion = matchMedia( '(prefers-reduced-motion: reduce)' );
+	const track = ( name, data ) => window.cortextTrack?.( name, data );
+	const pageStart = performance.now();
+	const seconds = ( since ) => Math.round( ( performance.now() - since ) / 100 ) / 10;
+
+	const phone = innerWidth < 600;
+
+	// The first frame shows at once, while the recording downloads.
+	video.poster = `${ videoBase }story-poster${ phone ? '-small' : '' }.jpg`;
+	const loader = document.createElement( 'div' );
+	loader.className = 'cortext-story__loader';
+	loader.setAttribute( 'role', 'status' );
+	// The Cortext mark, with a ring that fills as the recording downloads.
+	const icon = videoBase.replace( /video\/$/, 'images/icon-dark.png' );
+	loader.innerHTML =
+		'<span class="cortext-story__loader-mark">' +
+		'<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" /><circle class="cortext-story__loader-ring" cx="50" cy="50" r="46" pathLength="100" /></svg>' +
+		`<img src="${ icon }" alt="" width="56" height="56" />` +
+		'</span><span class="cortext-story__loader-label">Loading the tour…</span>';
+	frame.append( loader );
+	const loaderLabel = loader.querySelector( '.cortext-story__loader-label' );
+	const loaderRing = loader.querySelector( '.cortext-story__loader-ring' );
+	root.classList.add( 'is-loading' );
 
 	// Scrubbing needs the whole video anyway, and playing it from memory lets
 	// it seek on any server, even one that ignores byte ranges.
-	const videoUrl = `${ videoBase }story-${ innerWidth * devicePixelRatio >= 1600 ? 1600 : 1280 }.mp4`;
-	fetch( videoUrl )
-		.then( ( response ) => response.blob() )
+	const size = phone ? 960 : innerWidth * devicePixelRatio >= 1600 ? 1600 : 1280;
+	const videoUrl = `${ videoBase }story-${ size }.mp4`;
+	const download = async () => {
+		const response = await fetch( videoUrl );
+		const total = Number( response.headers.get( 'content-length' ) ) || 0;
+		if ( ! response.body || ! total ) {
+			return response.blob();
+		}
+		const reader = response.body.getReader();
+		const chunks = [];
+		let received = 0;
+		for ( ;; ) {
+			const { done, value } = await reader.read();
+			if ( done ) {
+				break;
+			}
+			chunks.push( value );
+			received += value.length;
+			const percent = Math.round( ( received / total ) * 100 );
+			loaderRing.style.strokeDashoffset = 100 - percent;
+			loaderLabel.textContent = `Loading the tour… ${ percent }%`;
+		}
+		return new Blob( chunks, { type: 'video/mp4' } );
+	};
+	download()
 		.then( ( blob ) => ( video.src = URL.createObjectURL( blob ) ) )
 		.catch( () => ( video.src = videoUrl ) );
+	video.addEventListener(
+		'loadeddata',
+		() => {
+			root.classList.remove( 'is-loading' );
+			track( 'tour-loaded', { category: 'Tour', label: String( size ), value: seconds( pageStart ), seconds: seconds( pageStart ), size } );
+		},
+		{ once: true }
+	);
+
+	// Until someone scrolls, say that scrolling is how the tour plays.
+	const cue = document.createElement( 'div' );
+	cue.className = 'cortext-story__scroll';
+	cue.setAttribute( 'aria-hidden', 'true' );
+	cue.innerHTML = '<span>Scroll to play the tour</span><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+	root.append( cue );
+	const hideCue = () => {
+		if ( scrollY > 80 ) {
+			root.classList.add( 'has-scrolled' );
+			removeEventListener( 'scroll', hideCue );
+		}
+	};
+	addEventListener( 'scroll', hideCue, { passive: true } );
 
 	// Step timings come from the recording, so a new one needs no edits here.
 	fetch( `${ videoBase }story-timings.json` )
@@ -42,6 +108,8 @@ if ( root ) {
 			}
 		} );
 
+	const reached = new Set();
+
 	// The step crossing the middle of the screen picks the moment of the video.
 	const targetTime = () => {
 		const middle = innerHeight * 0.5;
@@ -56,9 +124,20 @@ if ( root ) {
 			}
 			if ( middle >= box.top && middle < box.bottom ) {
 				if ( ! step.classList.contains( 'is-active' ) ) {
+					// How far people get: each step once per visit.
+					const id = step.dataset.id || 'final';
+					if ( ! reached.has( id ) ) {
+						reached.add( id );
+						track( 'tour-step', { category: 'Tour', label: id, step: id } );
+					}
 					steps.forEach( ( s ) => s.classList.toggle( 'is-active', s === step ) );
 					// The intro already shows above the recording on phones.
-					caption.innerHTML = step.classList.contains( 'cortext-story__lead' ) ? '' : step.innerHTML;
+					const lead = step.classList.contains( 'cortext-story__lead' );
+					const tourSteps = steps.filter( ( s ) => ! s.classList.contains( 'cortext-story__lead' ) );
+					const count = `<span class="cortext-story__count">${ tourSteps.indexOf( step ) + 1 } of ${ tourSteps.length }</span>`;
+					caption.innerHTML = lead ? '' : count + step.innerHTML;
+					caption.classList.remove( 'is-in' );
+					requestAnimationFrame( () => caption.classList.add( 'is-in' ) );
 					root.classList.toggle( 'is-final', step.hasAttribute( 'data-final' ) );
 				}
 				const progress = ( middle - box.top ) / box.height;
@@ -94,8 +173,9 @@ if ( root ) {
 		'scroll',
 		() => {
 			const k = scrollY / 140;
-			arrow.style.setProperty( '--sway', `${ Math.sin( k ) * 7 }deg` );
-			arrow.style.setProperty( '--bob', `${ Math.cos( k * 0.8 ) * 10 }px` );
+			// Gentle, and only downward, so the arrow never rises under the header.
+			arrow.style.setProperty( '--sway', `${ Math.sin( k ) * 4 }deg` );
+			arrow.style.setProperty( '--bob', `${ ( 1 - Math.cos( k * 0.8 ) ) * 4 }px` );
 		},
 		{ passive: true }
 	);
@@ -131,6 +211,7 @@ if ( root ) {
 
 	const boot = async () => {
 		const saved = localStorage.getItem( SITE ) === 'saved';
+		const bootStart = performance.now();
 		stage( saved ? 'Opening your copy…' : 'Downloading WordPress…', saved ? 80 : 45 );
 		const playground = await import( 'https://playground.wordpress.net/client/index.js' );
 		const mount = {
@@ -182,6 +263,7 @@ if ( root ) {
 		} );
 		live.client = client;
 		live.paths = JSON.parse( result.text );
+		track( 'playground-ready', { category: 'Playground', label: saved ? 'saved copy' : 'first time', value: seconds( bootStart ), seconds: seconds( bootStart ), saved } );
 		stage( 'Ready. Runs in your browser, saved there.', 95 );
 	};
 
@@ -236,15 +318,24 @@ if ( root ) {
 		import: { name: 'Import', path: () => 'settings/import' },
 	};
 
-	const openLive = async () => {
+	const openLive = async ( source ) => {
 		if ( root.classList.contains( 'is-live' ) || root.classList.contains( 'is-starting' ) ) {
 			return;
 		}
 		const step = steps.find( ( s ) => s.classList.contains( 'is-active' ) );
+		track( 'try-click', { category: 'Playground', label: `${ source } at ${ step?.dataset.id || 'final' }`, source, step: step?.dataset.id || 'final' } );
 		root.classList.add( 'is-starting' );
 		booting ??= boot();
 		status.textContent = progress.caption;
-		await booting;
+		try {
+			await booting;
+		} catch ( error ) {
+			track( 'playground-error', { category: 'Playground', label: String( error?.message || error ).slice( 0, 120 ) } );
+			booting = null;
+			root.classList.remove( 'is-starting' );
+			status.textContent = "Couldn't start Cortext here. Try again, or use the demo.";
+			return;
+		}
 		const destination = destinations[ step?.dataset.id ] ?? destinations.grid;
 		// Not in the sample content yet: Cortext opens on its home.
 		stage( destination.path() ? `Opening ${ destination.name }…` : 'Opening Cortext…', 100 );
@@ -279,23 +370,24 @@ if ( root ) {
 	};
 
 	// Back to the recording. The copy stays loaded, so trying again is quick.
-	const closeLive = () => {
+	const closeLive = ( reason ) => {
 		if ( ! root.classList.contains( 'is-live' ) ) {
 			return;
 		}
+		track( 'tour-back', { category: 'Playground', label: reason, reason } );
 		root.classList.remove( 'is-live' );
 		iframe.tabIndex = -1;
 		video.focus( { preventScroll: true } );
 	};
-	root.querySelector( '.cortext-story__back' ).addEventListener( 'click', closeLive );
-	addEventListener( 'keydown', ( event ) => event.key === 'Escape' && closeLive() );
+	root.querySelector( '.cortext-story__back' ).addEventListener( 'click', () => closeLive( 'button' ) );
+	addEventListener( 'keydown', ( event ) => event.key === 'Escape' && closeLive( 'escape' ) );
 	// Scrolling on to another step goes back to the tour too.
 	addEventListener(
 		'scroll',
 		() => {
 			const active = steps.find( ( s ) => s.classList.contains( 'is-active' ) );
 			if ( live.step && active && active !== live.step ) {
-				closeLive();
+				closeLive( 'scroll' );
 			}
 		},
 		{ passive: true }
@@ -303,14 +395,14 @@ if ( root ) {
 
 	root.querySelector( '.cortext-story__live button' ).addEventListener( 'click', ( event ) => {
 		event.stopPropagation();
-		openLive();
+		openLive( 'final button' );
 	} );
-	video.addEventListener( 'click', openLive );
-	root.querySelector( '.cortext-story__try-button' )?.addEventListener( 'click', openLive );
+	video.addEventListener( 'click', () => openLive( 'video' ) );
+	root.querySelector( '.cortext-story__try-button' )?.addEventListener( 'click', () => openLive( 'intro button' ) );
 	video.addEventListener( 'keydown', ( event ) => {
 		if ( event.key === 'Enter' || event.key === ' ' ) {
 			event.preventDefault();
-			openLive();
+			openLive( 'video' );
 		}
 	} );
 
