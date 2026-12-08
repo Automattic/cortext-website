@@ -18,6 +18,15 @@ if ( root ) {
 	const bar = root.querySelector( '.cortext-story__progress i' );
 	const arrow = root.querySelector( '.cortext-story__try' );
 	const steps = [ ...root.querySelectorAll( '.cortext-story__step' ) ];
+	// Each step's text sits in one block that stays mid-screen while its step plays.
+	for ( const step of steps ) {
+		if ( ! step.classList.contains( 'cortext-story__lead' ) ) {
+			const text = document.createElement( 'div' );
+			text.className = 'cortext-story__step-text';
+			text.append( ...step.childNodes );
+			step.append( text );
+		}
+	}
 	const reduceMotion = matchMedia( '(prefers-reduced-motion: reduce)' );
 	const track = ( name, data ) => window.cortextTrack?.( name, data );
 	const pageStart = performance.now();

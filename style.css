@@ -1141,6 +1141,24 @@ a:hover {
 	opacity: 1;
 }
 
+/* A step turns active as its top crosses mid-screen; its text holds there while it plays. */
+@media (min-width: 901px) {
+	.cortext-story__step:not(.cortext-story__lead) {
+		justify-content: flex-start;
+	}
+
+	.cortext-story__step-text {
+		position: sticky;
+		top: 50%;
+		transform: translateY(-50%);
+	}
+
+	/* Steps share the middle of the screen, so only the active one shows. */
+	.cortext-story__step:not(.cortext-story__lead):not(.is-active) {
+		opacity: 0;
+	}
+}
+
 .cortext-story h2 {
 	font-size: 1.75rem;
 	line-height: 1.15;
