@@ -34,6 +34,14 @@ if ( settings ) {
 	umami.dataset.domains = location.hostname;
 	document.head.append( umami );
 
+	// Session replay and heatmaps. What it records (sampling, masking) is set
+	// in Umami, which this script asks for when it loads.
+	const recorder = document.createElement( 'script' );
+	recorder.defer = true;
+	recorder.src = settings.umamiRecorder;
+	recorder.dataset.websiteId = settings.umamiWebsite;
+	document.head.append( recorder );
+
 	window._paq.push( [ 'disableCookies' ] );
 	window._paq.push( [ 'enableLinkTracking' ] );
 	window._paq.push( [ 'trackPageView' ] );

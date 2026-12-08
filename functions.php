@@ -85,10 +85,11 @@ function cortext_website_enqueue_analytics() {
 		'cortext-website-analytics',
 		'window.cortextAnalytics = ' . wp_json_encode(
 			array(
-				'umamiScript'  => 'https://umami.priethor.com/script.js',
-				'umamiWebsite' => '4ccadad9-34da-4882-95fe-d5a1af5776b6',
-				'matomoUrl'    => 'https://metricas.priethor.com/',
-				'matomoSite'   => '2',
+				'umamiScript'   => 'https://umami.priethor.com/script.js',
+				'umamiRecorder' => 'https://umami.priethor.com/recorder.js',
+				'umamiWebsite'  => '4ccadad9-34da-4882-95fe-d5a1af5776b6',
+				'matomoUrl'     => 'https://metricas.priethor.com/',
+				'matomoSite'    => '2',
 			)
 		) . ';',
 		'before'
