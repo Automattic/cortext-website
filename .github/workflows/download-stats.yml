@@ -1,0 +1,43 @@
+name: Download stats
+
+# Saves Cortext's public download numbers every Monday to CSV files on the
+# `stats` branch, so they can be compared week by week.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the stats branch
+        run: |
+          if git ls-remote --exit-code --heads origin stats > /dev/null; then
+            git fetch --depth 1 origin stats
+            git worktree add stats-data origin/stats
+          else
+            git worktree add --detach stats-data
+            git -C stats-data checkout --orphan stats
+            git -C stats-data rm -rfq .
+          fi
+
+      - name: Save this week's numbers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/download-stats.sh stats-data
+
+      - name: Commit
+        working-directory: stats-data
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898237+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -qm "Download stats for $(date -u +%F)"
+          git push origin HEAD:stats
