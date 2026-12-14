@@ -28,9 +28,6 @@ if ( root ) {
 		}
 	}
 	const reduceMotion = matchMedia( '(prefers-reduced-motion: reduce)' );
-	const track = ( name, data ) => window.cortextTrack?.( name, data );
-	const pageStart = performance.now();
-	const seconds = ( since ) => Math.round( ( performance.now() - since ) / 100 ) / 10;
 
 	const phone = innerWidth < 600;
 
@@ -84,7 +81,6 @@ if ( root ) {
 		'loadeddata',
 		() => {
 			root.classList.remove( 'is-loading' );
-			track( 'tour-loaded', { category: 'Tour', label: String( size ), value: seconds( pageStart ), seconds: seconds( pageStart ), size } );
 		},
 		{ once: true }
 	);
@@ -117,8 +113,6 @@ if ( root ) {
 			}
 		} );
 
-	const reached = new Set();
-
 	// The step crossing the middle of the screen picks the moment of the video.
 	const targetTime = () => {
 		const middle = innerHeight * 0.5;
@@ -133,12 +127,6 @@ if ( root ) {
 			}
 			if ( middle >= box.top && middle < box.bottom ) {
 				if ( ! step.classList.contains( 'is-active' ) ) {
-					// How far people get: each step once per visit.
-					const id = step.dataset.id || 'final';
-					if ( ! reached.has( id ) ) {
-						reached.add( id );
-						track( 'tour-step', { category: 'Tour', label: id, step: id } );
-					}
 					steps.forEach( ( s ) => s.classList.toggle( 'is-active', s === step ) );
 					// The intro already shows above the recording on phones.
 					const lead = step.classList.contains( 'cortext-story__lead' );
@@ -220,7 +208,6 @@ if ( root ) {
 
 	const boot = async () => {
 		const saved = localStorage.getItem( SITE ) === 'saved';
-		const bootStart = performance.now();
 		stage( saved ? 'Opening your copy…' : 'Downloading WordPress…', saved ? 80 : 45 );
 		const playground = await import( 'https://playground.wordpress.net/client/index.js' );
 		const mount = {
@@ -272,7 +259,6 @@ if ( root ) {
 		} );
 		live.client = client;
 		live.paths = JSON.parse( result.text );
-		track( 'playground-ready', { category: 'Playground', label: saved ? 'saved copy' : 'first time', value: seconds( bootStart ), seconds: seconds( bootStart ), saved } );
 		stage( 'Ready. Runs in your browser, saved there.', 95 );
 	};
 
@@ -327,19 +313,17 @@ if ( root ) {
 		import: { name: 'Import', path: () => 'settings/import' },
 	};
 
-	const openLive = async ( source ) => {
+	const openLive = async () => {
 		if ( root.classList.contains( 'is-live' ) || root.classList.contains( 'is-starting' ) ) {
 			return;
 		}
 		const step = steps.find( ( s ) => s.classList.contains( 'is-active' ) );
-		track( 'try-click', { category: 'Playground', label: `${ source } at ${ step?.dataset.id || 'final' }`, source, step: step?.dataset.id || 'final' } );
 		root.classList.add( 'is-starting' );
 		booting ??= boot();
 		status.textContent = progress.caption;
 		try {
 			await booting;
-		} catch ( error ) {
-			track( 'playground-error', { category: 'Playground', label: String( error?.message || error ).slice( 0, 120 ) } );
+		} catch {
 			booting = null;
 			root.classList.remove( 'is-starting' );
 			status.textContent = "Couldn't start Cortext here. Try again, or use the demo.";
@@ -379,24 +363,23 @@ if ( root ) {
 	};
 
 	// Back to the recording. The copy stays loaded, so trying again is quick.
-	const closeLive = ( reason ) => {
+	const closeLive = () => {
 		if ( ! root.classList.contains( 'is-live' ) ) {
 			return;
 		}
-		track( 'tour-back', { category: 'Playground', label: reason, reason } );
 		root.classList.remove( 'is-live' );
 		iframe.tabIndex = -1;
 		video.focus( { preventScroll: true } );
 	};
-	root.querySelector( '.cortext-story__back' ).addEventListener( 'click', () => closeLive( 'button' ) );
-	addEventListener( 'keydown', ( event ) => event.key === 'Escape' && closeLive( 'escape' ) );
+	root.querySelector( '.cortext-story__back' ).addEventListener( 'click', () => closeLive() );
+	addEventListener( 'keydown', ( event ) => event.key === 'Escape' && closeLive() );
 	// Scrolling on to another step goes back to the tour too.
 	addEventListener(
 		'scroll',
 		() => {
 			const active = steps.find( ( s ) => s.classList.contains( 'is-active' ) );
 			if ( live.step && active && active !== live.step ) {
-				closeLive( 'scroll' );
+				closeLive();
 			}
 		},
 		{ passive: true }
@@ -404,14 +387,14 @@ if ( root ) {
 
 	root.querySelector( '.cortext-story__live button' ).addEventListener( 'click', ( event ) => {
 		event.stopPropagation();
-		openLive( 'final button' );
+		openLive();
 	} );
-	video.addEventListener( 'click', () => openLive( 'video' ) );
-	root.querySelector( '.cortext-story__try-button' )?.addEventListener( 'click', () => openLive( 'intro button' ) );
+	video.addEventListener( 'click', () => openLive() );
+	root.querySelector( '.cortext-story__try-button' )?.addEventListener( 'click', () => openLive() );
 	video.addEventListener( 'keydown', ( event ) => {
 		if ( event.key === 'Enter' || event.key === ' ' ) {
 			event.preventDefault();
-			openLive( 'video' );
+			openLive();
 		}
 	} );
 
