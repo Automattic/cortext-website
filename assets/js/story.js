@@ -28,6 +28,16 @@ if ( root ) {
 		}
 	}
 	const reduceMotion = matchMedia( '(prefers-reduced-motion: reduce)' );
+	// Totals of demo starts in MC Stats, once per page view, with nothing that
+	// tells visitors apart. Only on the live site and not for logged-in users.
+	const counted = new Set();
+	const count = ( bin ) => {
+		if ( counted.has( bin ) || 'cortext.digital' !== location.hostname || document.body.classList.contains( 'logged-in' ) ) {
+			return;
+		}
+		counted.add( bin );
+		new Image().src = `https://pixel.wp.com/g.gif?v=wpcom-no-pv&x_cortext-website-demo=${ bin }&rand=${ Math.random() }`;
+	};
 
 	const phone = innerWidth < 600;
 
@@ -318,17 +328,20 @@ if ( root ) {
 			return;
 		}
 		const step = steps.find( ( s ) => s.classList.contains( 'is-active' ) );
+		count( 'try' );
 		root.classList.add( 'is-starting' );
 		booting ??= boot();
 		status.textContent = progress.caption;
 		try {
 			await booting;
 		} catch {
+			count( 'failed' );
 			booting = null;
 			root.classList.remove( 'is-starting' );
 			status.textContent = "Couldn't start Cortext here. Try again, or use the demo.";
 			return;
 		}
+		count( 'opened' );
 		const destination = destinations[ step?.dataset.id ] ?? destinations.grid;
 		// Not in the sample content yet: Cortext opens on its home.
 		stage( destination.path() ? `Opening ${ destination.name }…` : 'Opening Cortext…', 100 );
