@@ -225,13 +225,17 @@ if ( root ) {
 			mountpoint: '/wordpress',
 			initialSyncDirection: saved ? 'opfs-to-memfs' : 'memfs-to-opfs',
 		};
+		// Cortext's own usage statistics stay off in the demo, so throwaway
+		// copies never count as installs.
+		const constants = { CORTEXT_USAGE_SHARING: false };
 		const client = await playground.startPlaygroundWeb( {
 			iframe,
 			remoteUrl: 'https://playground.wordpress.net/remote.html',
 			blueprint: saved
-				? { landingPage: '/wp-admin/admin.php?page=cortext', login: true }
+				? { constants, landingPage: '/wp-admin/admin.php?page=cortext', login: true }
 				: {
 						preferredVersions: { php: '8.3', wp: 'latest' },
+						constants,
 						features: { networking: true },
 						extraLibraries: [ 'wp-cli' ],
 						landingPage: '/wp-admin/admin.php?page=cortext',
