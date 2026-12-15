@@ -67,6 +67,19 @@ function cortext_website_enqueue_story() {
 add_action( 'wp_enqueue_scripts', 'cortext_website_enqueue_story' );
 
 /**
+ * Count clicks on the links that lead to Cortext, on every page.
+ */
+function cortext_website_enqueue_clicks() {
+	wp_enqueue_script_module(
+		'cortext-website-clicks',
+		get_theme_file_uri( 'assets/js/clicks.js' ),
+		array(),
+		wp_get_theme()->get( 'Version' )
+	);
+}
+add_action( 'wp_enqueue_scripts', 'cortext_website_enqueue_clicks' );
+
+/**
  * Keep public discussion disabled. The site does not expose a comment form.
  */
 function cortext_website_disable_comments_support() {

@@ -6,6 +6,8 @@
  * The videos and their step timings come from scripts/record-story.
  */
 
+import { count } from './counts.js';
+
 const root = document.querySelector( '.cortext-story' );
 
 if ( root ) {
@@ -28,16 +30,6 @@ if ( root ) {
 		}
 	}
 	const reduceMotion = matchMedia( '(prefers-reduced-motion: reduce)' );
-	// Totals of demo starts in MC Stats, once per page view, with nothing that
-	// tells visitors apart. Only on the live site and not for logged-in users.
-	const counted = new Set();
-	const count = ( bin ) => {
-		if ( counted.has( bin ) || 'cortext.digital' !== location.hostname || document.body.classList.contains( 'logged-in' ) ) {
-			return;
-		}
-		counted.add( bin );
-		new Image().src = `https://pixel.wp.com/g.gif?v=wpcom-no-pv&x_cortext-website-demo=${ bin }&rand=${ Math.random() }`;
-	};
 
 	const phone = innerWidth < 600;
 
@@ -138,6 +130,8 @@ if ( root ) {
 			if ( middle >= box.top && middle < box.bottom ) {
 				if ( ! step.classList.contains( 'is-active' ) ) {
 					steps.forEach( ( s ) => s.classList.toggle( 'is-active', s === step ) );
+					// How far down the story people get.
+					count( 'cortext-website-story', step.dataset.id || 'final' );
 					// The intro already shows above the recording on phones.
 					const lead = step.classList.contains( 'cortext-story__lead' );
 					const tourSteps = steps.filter( ( s ) => ! s.classList.contains( 'cortext-story__lead' ) );
@@ -332,20 +326,20 @@ if ( root ) {
 			return;
 		}
 		const step = steps.find( ( s ) => s.classList.contains( 'is-active' ) );
-		count( 'try' );
+		count( 'cortext-website-demo', 'try' );
 		root.classList.add( 'is-starting' );
 		booting ??= boot();
 		status.textContent = progress.caption;
 		try {
 			await booting;
 		} catch {
-			count( 'failed' );
+			count( 'cortext-website-demo', 'failed' );
 			booting = null;
 			root.classList.remove( 'is-starting' );
 			status.textContent = "Couldn't start Cortext here. Try again, or use the demo.";
 			return;
 		}
-		count( 'opened' );
+		count( 'cortext-website-demo', 'opened' );
 		const destination = destinations[ step?.dataset.id ] ?? destinations.grid;
 		// Not in the sample content yet: Cortext opens on its home.
 		stage( destination.path() ? `Opening ${ destination.name }…` : 'Opening Cortext…', 100 );
