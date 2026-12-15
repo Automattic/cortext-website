@@ -135,8 +135,8 @@ if ( root ) {
 					// The intro already shows above the recording on phones.
 					const lead = step.classList.contains( 'cortext-story__lead' );
 					const tourSteps = steps.filter( ( s ) => ! s.classList.contains( 'cortext-story__lead' ) );
-					const count = `<span class="cortext-story__count">${ tourSteps.indexOf( step ) + 1 } of ${ tourSteps.length }</span>`;
-					caption.innerHTML = lead ? '' : count + step.innerHTML;
+					const position = `<span class="cortext-story__count">${ tourSteps.indexOf( step ) + 1 } of ${ tourSteps.length }</span>`;
+					caption.innerHTML = lead ? '' : position + step.innerHTML;
 					caption.classList.remove( 'is-in' );
 					requestAnimationFrame( () => caption.classList.add( 'is-in' ) );
 					root.classList.toggle( 'is-final', step.hasAttribute( 'data-final' ) );
