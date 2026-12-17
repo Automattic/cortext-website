@@ -1360,6 +1360,74 @@ a:hover {
 	pointer-events: none;
 }
 
+/* Over the frame on hover: clicking opens this step in a real Cortext. */
+.cortext-story__hint {
+	align-items: center;
+	background: rgba(22, 24, 29, 0.92);
+	border-radius: 999px;
+	box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+	color: #fcfcfb;
+	display: flex;
+	font-size: 15px;
+	font-weight: 600;
+	gap: 8px;
+	left: 50%;
+	opacity: 0;
+	padding: 10px 18px 10px 14px;
+	pointer-events: none;
+	position: absolute;
+	top: 50%;
+	transform: translate(-50%, calc(-50% + 6px));
+	transition: opacity 200ms ease, transform 200ms ease;
+	white-space: nowrap;
+	z-index: 2;
+}
+
+.cortext-story__hint svg {
+	color: #ffd166;
+	flex: none;
+}
+
+.cortext-story video {
+	transition: filter 200ms ease;
+}
+
+@media (hover: hover) {
+	.cortext-story.is-ready .cortext-story__frame:hover .cortext-story__hint {
+		opacity: 1;
+		transform: translate(-50%, -50%);
+	}
+
+	.cortext-story.is-ready .cortext-story__frame:hover video {
+		filter: brightness(0.9);
+	}
+}
+
+/* No hover on touch screens: a smaller hint stays in the corner. */
+@media (hover: none) {
+	.cortext-story.is-ready .cortext-story__hint {
+		bottom: 10px;
+		font-size: 13px;
+		left: auto;
+		opacity: 1;
+		padding: 7px 13px 7px 10px;
+		right: 10px;
+		top: auto;
+		transform: none;
+	}
+}
+
+.cortext-story.is-live .cortext-story__hint,
+.cortext-story.is-starting .cortext-story__hint,
+.cortext-story.is-final .cortext-story__hint {
+	opacity: 0;
+}
+
+.cortext-story.is-live .cortext-story__frame:hover video,
+.cortext-story.is-starting .cortext-story__frame:hover video {
+	filter: none;
+}
+
 .cortext-story__caption {
 	display: none;
 }

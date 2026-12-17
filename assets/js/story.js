@@ -87,6 +87,14 @@ if ( root ) {
 		{ once: true }
 	);
 
+	// Over the frame: where clicking takes you from the current step.
+	const hint = document.createElement( 'div' );
+	hint.className = 'cortext-story__hint';
+	hint.setAttribute( 'aria-hidden', 'true' );
+	hint.innerHTML =
+		'<svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 6v13l3.5-3.3 2.2 5.1 2.3-1-2.2-5h4.9z" fill="currentColor" stroke="#16181d" stroke-width="1.2" stroke-linejoin="round"/><path d="M4.5 4.5 3 3M8 3V1M4 8H2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span></span>';
+	frame.append( hint );
+
 	// Until someone scrolls, say that scrolling is how the tour plays.
 	const cue = document.createElement( 'div' );
 	cue.className = 'cortext-story__scroll';
@@ -132,6 +140,7 @@ if ( root ) {
 					steps.forEach( ( s ) => s.classList.toggle( 'is-active', s === step ) );
 					// How far down the story people get.
 					count( 'cortext-website-story', step.dataset.id || 'final' );
+					hint.lastChild.textContent = ( destinations[ step.dataset.id ] ?? destinations.grid ).label;
 					// The intro already shows above the recording on phones.
 					const lead = step.classList.contains( 'cortext-story__lead' );
 					const tourSteps = steps.filter( ( s ) => ! s.classList.contains( 'cortext-story__lead' ) );
@@ -306,19 +315,20 @@ if ( root ) {
 				wp_update_post( wp_slash( array( 'ID' => $p[0]->ID, 'post_content' => serialize_blocks( $blocks ) ) ) );`,
 		} );
 
-	// Where each step continues in the real app, and how Bookshelf shows.
+	// Where each step continues in the real app, how Bookshelf shows, and what
+	// the hint over the frame says.
 	const destinations = {
-		intro: { name: 'Pride and Prejudice', path: () => live.paths.book },
-		page: { name: 'Pride and Prejudice', path: () => live.paths.book },
-		fields: { name: 'Pride and Prejudice', path: () => live.paths.book },
-		mention: { name: 'Pride and Prejudice', path: () => live.paths.book },
-		trait: { name: 'Pride and Prejudice', path: () => live.paths.book },
-		collection: { name: 'Bookshelf', path: () => live.paths.shelf, layout: 'table' },
-		author: { name: 'Jane Austen', path: () => live.paths.author },
-		board: { name: 'Bookshelf', path: () => live.paths.shelf, layout: 'board' },
-		grid: { name: 'Bookshelf', path: () => live.paths.shelf, layout: 'grid' },
+		intro: { name: 'Pride and Prejudice', label: 'Open this book', path: () => live.paths.book },
+		page: { name: 'Pride and Prejudice', label: 'Open this book', path: () => live.paths.book },
+		fields: { name: 'Pride and Prejudice', label: 'Open this book', path: () => live.paths.book },
+		mention: { name: 'Pride and Prejudice', label: 'Open this book', path: () => live.paths.book },
+		trait: { name: 'Pride and Prejudice', label: 'Open this book', path: () => live.paths.book },
+		collection: { name: 'Bookshelf', label: 'Try the table', path: () => live.paths.shelf, layout: 'table' },
+		author: { name: 'Jane Austen', label: 'Open Jane Austen', path: () => live.paths.author },
+		board: { name: 'Bookshelf', label: 'Try the board', path: () => live.paths.shelf, layout: 'board' },
+		grid: { name: 'Bookshelf', label: 'Try the grid', path: () => live.paths.shelf, layout: 'grid' },
 		// Bring your own export.
-		import: { name: 'Import', path: () => 'settings/import' },
+		import: { name: 'Import', label: 'Import your Notion', path: () => 'settings/import' },
 	};
 
 	const openLive = async () => {
