@@ -466,7 +466,17 @@ if ( root ) {
 		openLive();
 	} );
 	video.addEventListener( 'click', () => openLive() );
-	root.querySelector( '.cortext-story__try-button' )?.addEventListener( 'click', () => openLive() );
+	// Like the other demo buttons, it opens Playground in a new tab where the
+	// screen is too narrow for the app inside the frame.
+	const wide = matchMedia( '(min-width: 900px)' );
+	root.querySelector( '.cortext-story__try-button' )?.addEventListener( 'click', () => {
+		if ( wide.matches || ! playgroundUrl ) {
+			openLive();
+			return;
+		}
+		count( 'cortext-website-click', 'playground' );
+		open( playgroundUrl, '_blank', 'noopener' );
+	} );
 	// The demo buttons in the header and at the bottom open it here, at the top
 	// of the tour, where it starts on the opening book.
 	const tryFromTop = ( from ) => {
