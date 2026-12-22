@@ -170,7 +170,7 @@ function cortext_website_meta_description() {
 	}
 
 	if ( is_front_page() ) {
-		return 'An open-source knowledge workspace with nested pages, typed collections, relations and rollups. Built on WordPress.';
+		return 'A free, open-source knowledge base that lives in WordPress. Already have a site? It’s one plugin away. If not, it runs on your Mac or right here in your browser.';
 	}
 
 	if ( is_home() ) {

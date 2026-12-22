@@ -19,7 +19,6 @@ $cortext_story_video = get_theme_file_uri( 'assets/video/' );
 				<div class="wp-block-button"><button type="button" class="wp-block-button__link wp-element-button cortext-story__try-button"><?php esc_html_e( 'Try it in your browser', 'cortext-website' ); ?></button></div>
 				<div class="wp-block-button is-style-outline"><a class="wp-block-button__link wp-element-button" href="/download/"><?php esc_html_e( 'Download', 'cortext-website' ); ?></a></div>
 			</div>
-			<p class="cortext-story__runs"><?php esc_html_e( 'Scroll to see it work.', 'cortext-website' ); ?></p>
 		</div>
 		<div class="cortext-story__step" data-id="page"><h2><?php esc_html_e( 'Every book gets its own document.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'A cover, its details, and room to write about it.', 'cortext-website' ); ?></p></div>
 		<div class="cortext-story__step" data-id="fields"><h2><?php esc_html_e( 'Properties when they help.', 'cortext-website' ); ?></h2><p><?php esc_html_e( 'Author, year, genre, status. The writing stays where it was.', 'cortext-website' ); ?></p></div>

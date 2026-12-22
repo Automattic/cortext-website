@@ -7,7 +7,7 @@ Description: A focused block theme for the Cortext product site and release note
 Requires at least: 6.6
 Tested up to: 7.0
 Requires PHP: 7.4
-Version: 0.3.1
+Version: 0.3.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: cortext-website
@@ -1128,11 +1128,6 @@ a:hover {
 	font: inherit;
 }
 
-.cortext-story .cortext-story__runs {
-	font-size: 0.9rem;
-	margin-top: 20px;
-}
-
 .cortext-story__step {
 	display: flex;
 	flex-direction: column;
@@ -1611,10 +1606,6 @@ a:hover {
 
 	.cortext-story .cortext-story__lead h1 {
 		font-size: clamp(1.9rem, 8.5vw, 2.6rem);
-	}
-
-	.cortext-story .cortext-story__runs {
-		display: none;
 	}
 
 	.cortext-story__step.cortext-story__lead > * {
