@@ -22,6 +22,16 @@ if ( root ) {
 	const bar = root.querySelector( '.cortext-story__progress i' );
 	const arrow = root.querySelector( '.cortext-story__try' );
 	const steps = [ ...root.querySelectorAll( '.cortext-story__step' ) ];
+	const liveBox = root.querySelector( '.cortext-story__live' );
+	const back = root.querySelector( '.cortext-story__back' );
+	// The overlay's controls stay out of reach until they show: "Open your own
+	// copy" on the last step and while starting, "Back to the tour" once live.
+	const syncInert = () => {
+		liveBox.inert = ! root.matches( '.is-final, .is-starting' );
+		back.inert = ! root.classList.contains( 'is-live' );
+	};
+	syncInert();
+	new MutationObserver( syncInert ).observe( root, { attributeFilter: [ 'class' ] } );
 	// Each step's text sits in one block that stays mid-screen while its step plays.
 	for ( const step of steps ) {
 		if ( ! step.classList.contains( 'cortext-story__lead' ) ) {
@@ -54,7 +64,6 @@ if ( root ) {
 	frame.append( loader );
 	const loaderLabel = loader.querySelector( '.cortext-story__loader-label' );
 	const loaderRing = loader.querySelector( '.cortext-story__loader-ring' );
-	root.classList.add( 'is-loading' );
 
 	// Scrubbing needs the whole video anyway, and playing it from memory lets
 	// it seek on any server, even one that ignores byte ranges.
@@ -82,9 +91,26 @@ if ( root ) {
 		}
 		return new Blob( chunks, { type: 'video/mp4' } );
 	};
-	download()
-		.then( ( blob ) => ( video.src = URL.createObjectURL( blob ) ) )
-		.catch( async () => ( video.src = await videoUrl ) );
+	const load = () => {
+		root.classList.add( 'is-loading' );
+		download()
+			.then( ( blob ) => ( video.src = URL.createObjectURL( blob ) ) )
+			.catch( async () => ( video.src = await videoUrl ) );
+	};
+	// On phones the recording is most of the page's weight and the frame already
+	// shows on the first screen, so it waits for the first scroll or tap, which
+	// is when the tour starts to play. The poster shows meanwhile.
+	if ( phone ) {
+		const start = () => {
+			removeEventListener( 'scroll', start );
+			frame.removeEventListener( 'pointerdown', start );
+			load();
+		};
+		addEventListener( 'scroll', start, { passive: true } );
+		frame.addEventListener( 'pointerdown', start );
+	} else {
+		load();
+	}
 	video.addEventListener(
 		'loadeddata',
 		() => {
@@ -335,17 +361,26 @@ if ( root ) {
 		import: { name: 'Import', label: 'Import your Notion', path: () => 'settings/import' },
 	};
 
-	const openLive = async () => {
+	// Where focus goes back to when the demo closes: the button that opened
+	// it from elsewhere on the page, or the recording.
+	let opener = null;
+
+	const openLive = async ( from = null, at = null ) => {
 		if ( root.classList.contains( 'is-live' ) || root.classList.contains( 'is-starting' ) ) {
 			return;
 		}
-		const step = steps.find( ( s ) => s.classList.contains( 'is-active' ) );
+		opener = from;
+		const step = at ?? steps.find( ( s ) => s.classList.contains( 'is-active' ) );
 		count( 'cortext-website-demo', 'try' );
 		root.classList.add( 'is-starting' );
 		booting ??= boot();
 		status.textContent = progress.caption;
 		try {
 			await booting;
+			// Escape while it was starting.
+			if ( ! root.classList.contains( 'is-starting' ) ) {
+				return;
+			}
 		} catch {
 			count( 'cortext-website-demo', 'failed' );
 			booting = null;
@@ -388,15 +423,19 @@ if ( root ) {
 	};
 
 	// Back to the recording. The copy stays loaded, so trying again is quick.
+	// Starting keeps going in the background, so trying again is quick.
 	const closeLive = () => {
-		if ( ! root.classList.contains( 'is-live' ) ) {
+		if ( ! root.matches( '.is-live, .is-starting' ) ) {
 			return;
 		}
-		root.classList.remove( 'is-live' );
+		root.classList.remove( 'is-live', 'is-starting' );
 		iframe.tabIndex = -1;
-		video.focus( { preventScroll: true } );
+		const box = opener?.getBoundingClientRect();
+		const onScreen = box && box.bottom > 0 && box.top < innerHeight;
+		( onScreen ? opener : video ).focus( { preventScroll: true } );
+		opener = null;
 	};
-	root.querySelector( '.cortext-story__back' ).addEventListener( 'click', () => closeLive() );
+	back.addEventListener( 'click', () => closeLive() );
 	addEventListener( 'keydown', ( event ) => event.key === 'Escape' && closeLive() );
 	// Scrolling on to another step goes back to the tour too.
 	addEventListener(
@@ -410,12 +449,38 @@ if ( root ) {
 		{ passive: true }
 	);
 
+	// The same demo in its own tab, for anyone who prefers that.
+	const playgroundUrl = document.querySelector( '.cortext-try-demo a' )?.href;
+	if ( playgroundUrl ) {
+		const elsewhere = document.createElement( 'a' );
+		elsewhere.className = 'cortext-story__elsewhere';
+		elsewhere.href = playgroundUrl;
+		elsewhere.target = '_blank';
+		elsewhere.rel = 'noopener noreferrer';
+		elsewhere.textContent = 'Or open it in a new tab';
+		liveBox.firstElementChild.append( elsewhere );
+	}
+
 	root.querySelector( '.cortext-story__live button' ).addEventListener( 'click', ( event ) => {
 		event.stopPropagation();
 		openLive();
 	} );
 	video.addEventListener( 'click', () => openLive() );
 	root.querySelector( '.cortext-story__try-button' )?.addEventListener( 'click', () => openLive() );
+	// The demo buttons in the header and at the bottom open it here, at the top
+	// of the tour, where it starts on the opening book.
+	const tryFromTop = ( from ) => {
+		scrollTo( { top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' } );
+		openLive( from, steps[ 0 ] );
+	};
+	document.addEventListener( 'cortext-website:try', ( event ) => {
+		event.preventDefault();
+		tryFromTop( event.detail.opener );
+	} );
+	if ( location.hash === '#try' ) {
+		history.replaceState( null, '', location.pathname + location.search );
+		tryFromTop( null );
+	}
 	video.addEventListener( 'keydown', ( event ) => {
 		if ( event.key === 'Enter' || event.key === ' ' ) {
 			event.preventDefault();

@@ -80,6 +80,46 @@ function cortext_website_enqueue_clicks() {
 add_action( 'wp_enqueue_scripts', 'cortext_website_enqueue_clicks' );
 
 /**
+ * Let blocks show what the Cortext plugin needs, as WordPress.org lists it, so
+ * a release never leaves an old minimum on the site. When WordPress.org can't
+ * be reached, the block keeps the text it was saved with.
+ */
+function cortext_website_register_plugin_bindings() {
+	register_block_bindings_source(
+		'cortext-website/plugin',
+		array(
+			'label'              => __( 'Cortext on WordPress.org', 'cortext-website' ),
+			'get_value_callback' => 'cortext_website_plugin_binding_value',
+		)
+	);
+}
+add_action( 'init', 'cortext_website_register_plugin_bindings' );
+
+/**
+ * Return a value for the cortext-website/plugin binding source.
+ *
+ * @param array $args Binding arguments; `key` picks the value.
+ * @return string|null
+ */
+function cortext_website_plugin_binding_value( $args ) {
+	$info = get_transient( 'cortext_website_plugin_info' );
+	if ( false === $info ) {
+		$response = wp_remote_get( 'https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request[slug]=cortext', array( 'timeout' => 3 ) );
+		$body     = json_decode( wp_remote_retrieve_body( $response ), true );
+		$info     = is_array( $body ) && ! empty( $body['requires'] ) ? $body : array();
+		// Ask again in an hour after a failure, twice a day otherwise.
+		set_transient( 'cortext_website_plugin_info', $info, $info ? 12 * HOUR_IN_SECONDS : HOUR_IN_SECONDS );
+	}
+
+	if ( 'requirements' === ( $args['key'] ?? '' ) && ! empty( $info['requires'] ) && ! empty( $info['requires_php'] ) ) {
+		/* translators: 1: WordPress version, 2: PHP version. */
+		return sprintf( __( 'Needs WordPress %1$s and PHP %2$s.', 'cortext-website' ), $info['requires'], $info['requires_php'] );
+	}
+
+	return null;
+}
+
+/**
  * Keep public discussion disabled. The site does not expose a comment form.
  */
 function cortext_website_disable_comments_support() {
