@@ -20,6 +20,10 @@ const WINDOW_CHROME = 87;
 	const ctx = await b.newContext( { viewport: null } );
 	const p = await ctx.newPage();
 	const fr = () => p.frameLocator( 'iframe[name="editor-canvas"]' );
+	// Enter only once the palette lists the document, highlighted: on a busy
+	// machine the search answers late, and Enter would pick something else.
+	const paletteResult = ( query ) =>
+		p.locator( '[cmdk-item][aria-selected="true"]', { hasText: query } ).first().waitFor( { timeout: 120000 } );
 	// A busy machine can take a while to load the app the first time.
 	p.setDefaultTimeout( 60000 );
 	p.setDefaultNavigationTimeout( 120000 );
@@ -34,19 +38,20 @@ const WINDOW_CHROME = 87;
 	// Bookshelf starts as a table.
 	await p.getByRole( 'button', { name: 'Search or run a command' } ).click();
 	await p.keyboard.type( 'Bookshelf' );
-	await p.waitForTimeout( 2000 );
+	await paletteResult( 'Bookshelf' );
 	await p.keyboard.press( 'Enter' );
-	await p.waitForTimeout( 4000 );
-	await fr().getByRole( 'button', { name: 'Layout' } ).first().click();
+	await fr().getByRole( 'button', { name: 'Layout' } ).first().click( { timeout: 120000 } );
 	await p.waitForTimeout( 600 );
 	await p.getByRole( 'menuitemradio', { name: 'Table' } ).click();
 	await p.waitForTimeout( 1500 );
 	await p.getByRole( 'button', { name: 'Search or run a command' } ).click();
 	await p.keyboard.type( 'Pride and Prejudice' );
-	await p.waitForTimeout( 2000 );
+	await paletteResult( 'Pride and Prejudice' );
 	await p.keyboard.press( 'Enter' );
-	await p.waitForTimeout( 4000 );
-	await p.getByRole( 'button', { name: 'Close inspector' } ).click( { timeout: 800 } ).catch( () => {} );
+	await fr().locator( '.cortext-row-detail__property-label', { hasText: 'Author' } ).first().waitFor( { timeout: 120000 } );
+	await p.waitForTimeout( 2000 );
+	// The document details open with each document; the recording shows the canvas.
+	await p.getByRole( 'button', { name: 'Close document details' } ).click( { timeout: 30000 } );
 	await p.mouse.move( 900, 500 );
 	await p.waitForTimeout( 1500 );
 
@@ -69,6 +74,42 @@ const WINDOW_CHROME = 87;
 		marks.push( { name, t: now() } );
 		console.log( 'step', name );
 	};
+	// Waits for loading happen off camera: the video cuts from the click to
+	// the loaded page, so a slow machine never shows skeletons or dead time.
+	const gaps = [];
+	async function cut( ready ) {
+		const start = now();
+		await ready();
+		// The screencast only sends a frame when something repaints. Nudge an
+		// invisible pixel and wait for that frame: it is the loaded page, and
+		// the cut lands on it.
+		const count = frames.length;
+		await p.evaluate( () => {
+			const dot = document.getElementById( 'record-repaint' ) ?? document.body.appendChild( Object.assign( document.createElement( 'div' ), { id: 'record-repaint' } ) );
+			dot.style.cssText = `position:fixed;right:0;bottom:0;width:1px;height:1px;z-index:2147483647;pointer-events:none;background:rgba(0,0,0,${ dot.style.background.includes( '0.01' ) ? 0.02 : 0.01 })`;
+		} );
+		for ( let i = 0; i < 40 && frames.length === count; i++ ) {
+			await p.waitForTimeout( 50 );
+		}
+		const end = frames.length > count ? frames.at( -1 ).ts - t0 - 0.001 : now();
+		gaps.push( [ start, Math.max( start, end ) ] );
+	}
+	// The document details may open with a document; the recording shows the canvas.
+	const closeDetails = async () => {
+		const close = p.getByRole( 'button', { name: 'Close document details' } );
+		if ( await close.isVisible() ) {
+			await close.click();
+		}
+	};
+	// Every cover in the canvas has loaded.
+	const imagesLoaded = () =>
+		fr().locator( 'body' ).evaluate( ( body ) =>
+			new Promise( ( resolve ) => {
+				const check = () =>
+					[ ...body.ownerDocument.images ].every( ( img ) => img.complete ) ? resolve() : setTimeout( check, 200 );
+				check();
+			} )
+		);
 
 	let cur = { x: 900, y: 500 };
 	const ease = ( t ) => ( t < 0.5 ? 4 * t * t * t : 1 - Math.pow( -2 * t + 2, 3 ) / 2 );
@@ -104,14 +145,18 @@ const WINDOW_CHROME = 87;
 	async function typeText( text ) {
 		await p.keyboard.type( text, { delay: 55 } );
 	}
-	async function openWithPalette( query ) {
+	async function openWithPalette( query, ready ) {
 		await clickOn( p.getByRole( 'button', { name: 'Search or run a command' } ) );
 		await p.waitForTimeout( 300 );
 		await typeText( query );
-		await p.waitForTimeout( 1400 );
+		await cut( () => paletteResult( query ) );
+		await p.waitForTimeout( 500 );
 		await p.keyboard.press( 'Enter' );
-		await p.waitForTimeout( 2600 );
-		await p.getByRole( 'button', { name: 'Close inspector' } ).click( { timeout: 800 } ).catch( () => {} );
+		await cut( async () => {
+			await ready();
+			await closeDetails();
+			await imagesLoaded();
+		} );
 	}
 	// dnd-kit needs a real pointer drag, in small steps.
 	async function dragTo( from, to ) {
@@ -165,9 +210,20 @@ const WINDOW_CHROME = 87;
 	await scrollCanvas( 630 );
 	await p.waitForTimeout( 900 );
 	await clickOn( fr().getByRole( 'button', { name: 'Add trait' } ).first() );
-	await p.waitForTimeout( 1100 );
-	await clickOn( p.locator( '.components-popover button', { hasText: 'Recommendation' } ).first(), 700 );
-	await fr().getByText( 'Recommended by' ).first().waitFor( { timeout: 15000 } );
+	await p.waitForTimeout( 900 );
+	// Narrow the list first: it grows as more traits load, and would move the
+	// one we want from under the pointer.
+	const traitSearch = p.locator( '.cortext-add-trait__popover input[type=search]' );
+	const { x: sx, y: sy } = await boxOf( traitSearch );
+	await moveTo( sx, sy, 500 );
+	// Focus without scrolling: a plain click scrolls the app's main pane.
+	await traitSearch.evaluate( ( input ) => input.focus( { preventScroll: true } ) );
+	await typeText( 'Recom' );
+	const recommendation = p.locator( '.cortext-add-trait__suggestion', { hasText: 'Recommendation' } );
+	await p.waitForFunction( () => document.querySelectorAll( '.cortext-add-trait__suggestion' ).length === 1, null, { timeout: 60000 } );
+	await p.waitForTimeout( 500 );
+	await clickOn( recommendation.first(), 700 );
+	await fr().getByText( 'Recommended by' ).first().waitFor( { timeout: 60000 } );
 	await p.waitForTimeout( 700 );
 	// Its own properties: say why.
 	await clickOn( fr().locator( '.cortext-row-detail__property', { hasText: 'Why' } ).first(), 700 );
@@ -178,11 +234,21 @@ const WINDOW_CHROME = 87;
 
 	// 5. The same document, in both collections.
 	mark( 'both' );
+	// Typing in the trait picker can scroll the app's main pane, which takes
+	// the top bar, and the breadcrumb, off screen.
+	await clearSelection();
+	await p.evaluate( () => document.querySelectorAll( '*' ).forEach( ( el ) => el.scrollTop && ( el.scrollTop = 0 ) ) );
+	await p.waitForTimeout( 300 );
 	await clickOn( p.getByRole( 'button', { name: /In 2 collections/ } ).first() );
 	await p.waitForTimeout( 1300 );
-	await clickOn( p.locator( '.components-popover a, .components-popover button, [role=menuitem]', { hasText: 'Recommendations' } ).first(), 700 );
-	await p.waitForTimeout( 2600 );
-	await p.getByRole( 'button', { name: 'Close inspector' } ).click( { timeout: 800 } ).catch( () => {} );
+	await clickOn( p.locator( '.components-popover [role=menuitemradio]', { hasText: /Recommendations?$/ } ).first(), 700 );
+	await cut( async () => {
+		await p.locator( '.cortext-breadcrumbs', { hasText: 'Recommendations' } ).first().waitFor( { timeout: 120000 } );
+		await fr().locator( '.cortext-row-detail__property-label', { hasText: 'Why' } ).first().waitFor( { timeout: 120000 } );
+		await closeDetails();
+		await imagesLoaded();
+	} );
+	await p.waitForTimeout( 600 );
 	await moveTo( 480, 22, 900 ); // the breadcrumb: Recommendations
 	await p.waitForTimeout( 1500 );
 	await moveTo( 560, 330, 900 ); // Recommendation first, Book below
@@ -190,8 +256,9 @@ const WINDOW_CHROME = 87;
 
 	// 6. Into the collection.
 	mark( 'collection' );
-	await openWithPalette( 'Bookshelf' );
-	await fr().locator( 'a.cortext-relation-ref', { hasText: 'Jane Austen' } ).nth( 1 ).waitFor( { timeout: 30000 } );
+	await openWithPalette( 'Bookshelf', () =>
+		fr().locator( 'a.cortext-relation-ref', { hasText: 'Jane Austen' } ).nth( 1 ).waitFor( { timeout: 120000 } )
+	);
 	mark( 'table-ready' );
 	await clearSelection();
 	await scrollCanvas( 330 );
@@ -201,7 +268,19 @@ const WINDOW_CHROME = 87;
 	// 7. The link goes both ways: open the author from the table.
 	mark( 'author' );
 	await clickOn( fr().locator( 'a.cortext-relation-ref', { hasText: 'Jane Austen' } ).nth( 1 ) );
-	await p.waitForTimeout( 2200 );
+	// The peek draws its document in an iframe of its own.
+	await cut( async () => {
+		for ( let i = 0; i < 600; i++ ) {
+			for ( const frame of p.frames() ) {
+				if ( await frame.getByText( 'Book count' ).first().isVisible().catch( () => false ) ) {
+					return;
+				}
+			}
+			await p.waitForTimeout( 200 );
+		}
+		throw new Error( 'The author peek never showed Book count.' );
+	} );
+	await p.waitForTimeout( 1200 );
 	await moveTo( 980, 450, 900 );
 	await p.waitForTimeout( 2200 );
 	await clickOn( p.getByRole( 'button', { name: 'Close' } ).last(), 700 );
@@ -212,11 +291,19 @@ const WINDOW_CHROME = 87;
 	await clickOn( fr().getByRole( 'button', { name: 'Layout' } ).first() );
 	await p.waitForTimeout( 600 );
 	await clickOn( p.getByRole( 'menuitemradio', { name: 'Board' } ), 600 );
-	await p.waitForTimeout( 1500 );
+	await cut( async () => {
+		await fr().locator( 'section.cortext-board__column' ).first().waitFor( { timeout: 120000 } );
+		await imagesLoaded();
+	} );
+	await p.waitForTimeout( 900 );
 	await clickOn( fr().getByRole( 'button', { name: 'Board columns' } ).first() );
 	await p.waitForTimeout( 600 );
 	await clickOn( p.getByRole( 'menuitemradio', { name: 'Status' } ), 600 );
-	await p.waitForTimeout( 1500 );
+	await cut( async () => {
+		await fr().locator( 'section.cortext-board__column' ).filter( { hasText: /^\s*Finished/ } ).first().waitFor( { timeout: 120000 } );
+		await imagesLoaded();
+	} );
+	await p.waitForTimeout( 900 );
 	await clearSelection();
 	await scrollCanvas( 330 );
 	await p.waitForTimeout( 1000 );
@@ -234,11 +321,13 @@ const WINDOW_CHROME = 87;
 	await clickOn( fr().getByRole( 'button', { name: 'Layout' } ).first() );
 	await p.waitForTimeout( 700 );
 	await clickOn( p.getByRole( 'menuitemradio', { name: 'Grid' } ), 600 );
-	await p.waitForTimeout( 1500 );
+	await cut( imagesLoaded );
+	await p.waitForTimeout( 900 );
 	await moveTo( 1240, H - 40, 700 ); // out of the way, also deselects the block
 	await p.mouse.click( 1240, H - 40 );
 	await scrollCanvas( 470 );
-	await p.waitForTimeout( 1200 );
+	await p.waitForTimeout( 900 );
+	await cut( imagesLoaded );
 	await moveTo( 780, 330, 1000 );
 	await p.waitForTimeout( 2500 );
 
@@ -246,21 +335,28 @@ const WINDOW_CHROME = 87;
 	mark( 'import' );
 	// Settings opens on Import.
 	await clickOn( p.locator( '.cortext-sidebar' ).getByRole( 'button', { name: 'Settings' } ).last() );
-	await p.waitForTimeout( 1800 );
+	await cut( () => p.getByRole( 'button', { name: 'Upload' } ).waitFor( { timeout: 120000 } ) );
+	await p.waitForTimeout( 900 );
 	// Upload opens a drop zone; hand it the file as a drop would.
 	await clickOn( p.getByRole( 'button', { name: 'Upload' } ) );
 	await p.waitForTimeout( 900 );
 	await p.locator( 'input[type=file]' ).first().setInputFiles( NOTION_EXPORT );
-	await p.getByText( 'What should we bring over?' ).waitFor( { timeout: 60000 } );
+	await cut( () => p.getByText( 'What should we import?' ).waitFor( { timeout: 120000 } ) );
 	await p.waitForTimeout( 800 );
 	await clickOn( p.getByRole( 'checkbox' ).first() );
 	await p.waitForTimeout( 500 );
 	await clickOn( p.getByRole( 'button', { name: /^Import/ } ).last() );
-	await p.getByText( /documents imported/ ).waitFor( { timeout: 90000 } );
+	// A moment of "Importing…", then straight to the result.
+	await p.waitForTimeout( 1200 );
+	await cut( () => p.getByText( /documents imported/ ).waitFor( { timeout: 180000 } ) );
 	await p.waitForTimeout( 1200 );
 	await clickOn( p.getByRole( 'button', { name: 'Open' } ).or( p.getByRole( 'link', { name: 'Open' } ) ).first() );
-	await fr().getByText( 'Middlemarch' ).first().waitFor( { timeout: 30000 } );
-	await p.waitForTimeout( 1200 );
+	await cut( async () => {
+		await fr().getByText( 'Middlemarch' ).first().waitFor( { timeout: 120000 } );
+		await closeDetails();
+		await imagesLoaded();
+	} );
+	await p.waitForTimeout( 900 );
 	await moveTo( 700, 420, 1000 );
 	await p.waitForTimeout( 2500 );
 	mark( 'end' );
@@ -268,11 +364,35 @@ const WINDOW_CHROME = 87;
 	await cdp.send( 'Page.stopScreencast' );
 	await b.close();
 
+	// Take the cuts out. The screencast's clock is the wall clock in seconds,
+	// as t0 is: time inside a cut collapses to its start, and everything after
+	// moves earlier by the cut's length. The frames inside a cut go; the one
+	// that ends it, the loaded page, shows from the cut on.
+	const cuts = gaps.map( ( [ a, b ] ) => [ a + t0, b + t0 ] );
+	const uncut = ( t ) => {
+		let removed = 0;
+		for ( const [ a, b ] of cuts ) {
+			if ( t >= b ) {
+				removed += b - a;
+			} else if ( t > a ) {
+				return a - removed;
+			}
+		}
+		return t - removed;
+	};
+	const kept = frames.filter( ( f ) => ! cuts.some( ( [ a, b ] ) => f.ts > a && f.ts < b ) );
+	frames.splice( 0, frames.length, ...kept.map( ( f ) => ( { ...f, ts: uncut( f.ts ) } ) ) );
+	events.forEach( ( e ) => e.t !== undefined && ( e.t = uncut( e.t + t0 ) - t0 ) );
+	marks.forEach( ( m ) => ( m.t = uncut( m.t + t0 ) - t0 ) );
+	console.log( 'cut', cuts.reduce( ( sum, [ a, b ] ) => sum + b - a, 0 ).toFixed( 1 ), 's of loading in', cuts.length, 'cuts' );
+
 	// Frames arrive only when something changes; give each one the time until the next.
 	const start = frames[ 0 ].ts;
 	const lines = [];
+	// The page is often still at the end, so the last frame holds until the end mark.
+	const endAt = marks.find( ( m ) => m.name === 'end' ).t + t0;
 	frames.forEach( ( f, i ) => {
-		const next = i + 1 < frames.length ? frames[ i + 1 ].ts : f.ts + 0.5;
+		const next = i + 1 < frames.length ? frames[ i + 1 ].ts : Math.max( f.ts + 0.5, endAt );
 		lines.push( `file '${ f.file }'`, `duration ${ Math.max( 0.001, next - f.ts ).toFixed( 4 ) }` );
 	} );
 	lines.push( `file '${ frames.at( -1 ).file }'` );
@@ -283,7 +403,7 @@ const WINDOW_CHROME = 87;
 	fs.writeFileSync( path.join( OUT, 'events.jsonl' ), shifted.map( ( e ) => JSON.stringify( e ) ).join( '\n' ) + '\n' );
 	// The screencast stops sending frames once the page is still, so the video
 	// can end before the last mark.
-	const duration = frames.at( -1 ).ts - start;
+	const duration = Math.max( frames.at( -1 ).ts + 0.5, endAt ) - start;
 	const byName = Object.fromEntries( marks.map( ( m ) => [ m.name, +Math.min( m.t + shift, duration ).toFixed( 3 ) ] ) );
 	fs.writeFileSync( path.join( OUT, 'marks.json' ), JSON.stringify( byName, null, 1 ) );
 	console.log( 'frames', frames.length, 'duration', ( frames.at( -1 ).ts - start ).toFixed( 1 ), 'marks', JSON.stringify( marks.map( ( m ) => [ m.name, +( m.t + shift ).toFixed( 2 ) ] ) ) );

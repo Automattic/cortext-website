@@ -3,17 +3,22 @@
 #
 #   ./record.sh                     # Cortext from WordPress.org
 #   ./record.sh --plugin ~/cortext  # a built local checkout (needs build/ and vendor/)
+#   ./record.sh --install           # also replace the videos the page uses
 #
-# Output in out/: story-1600.mp4, story-1280.mp4 and story-timings.json.
+# Output in out/site/: three videos and two posters, named with a hash of
+# their contents, and story-manifest.json, which lists them with the step
+# timings. --install puts them in assets/video/ in place of the old ones.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${OUT:-$HERE/out}"
 PORT="${PORT:-9431}"
 PLUGIN=""
+INSTALL_VIDEOS=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--plugin) PLUGIN="$(cd "$2" && pwd)"; shift 2 ;;
+		--install) INSTALL_VIDEOS=1; shift ;;
 		*) echo "Unknown option: $1" >&2; exit 1 ;;
 	esac
 done
@@ -85,4 +90,38 @@ encode() {
 }
 encode 1600 25
 encode 1280 27
-ls -lh "$OUT"/story-1600.mp4 "$OUT"/story-1280.mp4 "$OUT"/story-timings.json
+encode 960 28
+
+# 4. The first frame, shown while the video downloads: large, and small for phones.
+ffmpeg -loglevel error -y -ss 0.3 -i "$OUT/story-1600.mp4" -frames:v 1 -q:v 4 "$OUT/story-poster.jpg"
+ffmpeg -loglevel error -y -ss 0.3 -i "$OUT/story-960.mp4" -frames:v 1 -q:v 5 "$OUT/story-poster-small.jpg"
+
+# 5. Names that change with the contents, so no cache serves an old copy, and
+# the manifest the page reads to find them.
+SITE="$OUT/site"
+rm -rf "$SITE"
+mkdir -p "$SITE"
+hashed() {
+	local name="$1" ext="${1##*.}"
+	local copy="${name%.*}.$(shasum -a 256 "$OUT/$name" | cut -c1-10).$ext"
+	cp "$OUT/$name" "$SITE/$copy"
+	printf '%s' "$copy"
+}
+SITE="$SITE" node -e '
+	const [ timings, v1600, v1280, v960, large, small ] = process.argv.slice( 1 );
+	const manifest = {
+		videos: { 1600: v1600, 1280: v1280, 960: v960 },
+		posters: { large, small },
+		steps: JSON.parse( require( "fs" ).readFileSync( timings, "utf8" ) ),
+	};
+	require( "fs" ).writeFileSync( process.env.SITE + "/story-manifest.json", JSON.stringify( manifest, null, 1 ) + "\n" );
+' "$OUT/story-timings.json" "$(hashed story-1600.mp4)" "$(hashed story-1280.mp4)" "$(hashed story-960.mp4)" \
+	"$(hashed story-poster.jpg)" "$(hashed story-poster-small.jpg)"
+ls -lh "$SITE"
+
+if [ -n "$INSTALL_VIDEOS" ]; then
+	VIDEOS="$HERE/../../assets/video"
+	rm -f "$VIDEOS"/story-*
+	cp "$SITE"/* "$VIDEOS"/
+	echo "Installed in assets/video/. Bump Version in style.css before deploying."
+fi

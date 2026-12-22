@@ -3,7 +3,9 @@
  * opens a real copy of Cortext, running in the visitor's browser through
  * WordPress Playground, at the same step.
  *
- * The videos and their step timings come from scripts/record-story.
+ * The videos, posters and step timings come from scripts/record-story, which
+ * lists them in story-manifest.json. Their names carry a hash of their
+ * contents, so a new recording never meets an old copy in a cache.
  */
 
 import { count } from './counts.js';
@@ -33,8 +35,12 @@ if ( root ) {
 
 	const phone = innerWidth < 600;
 
-	// The first frame shows at once, while the recording downloads.
-	video.poster = `${ videoBase }story-poster${ phone ? '-small' : '' }.jpg`;
+	// The manifest's own name can't change, so ask for this theme version's copy.
+	const version = new URL( import.meta.url ).searchParams.get( 'ver' ) ?? '';
+	const manifest = fetch( `${ videoBase }story-manifest.json?ver=${ version }` ).then( ( response ) => response.json() );
+
+	// The first frame shows as soon as its name is known, while the recording downloads.
+	manifest.then( ( { posters } ) => ( video.poster = videoBase + ( phone ? posters.small : posters.large ) ) );
 	const loader = document.createElement( 'div' );
 	loader.className = 'cortext-story__loader';
 	loader.setAttribute( 'role', 'status' );
@@ -53,9 +59,9 @@ if ( root ) {
 	// Scrubbing needs the whole video anyway, and playing it from memory lets
 	// it seek on any server, even one that ignores byte ranges.
 	const size = phone ? 960 : innerWidth * devicePixelRatio >= 1600 ? 1600 : 1280;
-	const videoUrl = `${ videoBase }story-${ size }.mp4`;
+	const videoUrl = manifest.then( ( { videos } ) => videoBase + videos[ size ] );
 	const download = async () => {
-		const response = await fetch( videoUrl );
+		const response = await fetch( await videoUrl );
 		const total = Number( response.headers.get( 'content-length' ) ) || 0;
 		if ( ! response.body || ! total ) {
 			return response.blob();
@@ -78,7 +84,7 @@ if ( root ) {
 	};
 	download()
 		.then( ( blob ) => ( video.src = URL.createObjectURL( blob ) ) )
-		.catch( () => ( video.src = videoUrl ) );
+		.catch( async () => ( video.src = await videoUrl ) );
 	video.addEventListener(
 		'loadeddata',
 		() => {
@@ -92,7 +98,7 @@ if ( root ) {
 	hint.className = 'cortext-story__hint';
 	hint.setAttribute( 'aria-hidden', 'true' );
 	hint.innerHTML =
-		'<svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 6v13l3.5-3.3 2.2 5.1 2.3-1-2.2-5h4.9z" fill="currentColor" stroke="#16181d" stroke-width="1.2" stroke-linejoin="round"/><path d="M4.5 4.5 3 3M8 3V1M4 8H2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span></span>';
+		'<svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 6v13l3.5-3.3 2.2 5.1 2.3-1-2.2-5h4.9z" fill="currentColor" stroke="#181e2a" stroke-width="1.2" stroke-linejoin="round"/><path d="M4.5 4.5 3 3M8 3V1M4 8H2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span></span>';
 	frame.append( hint );
 
 	// Until someone scrolls, say that scrolling is how the tour plays.
@@ -110,18 +116,16 @@ if ( root ) {
 	addEventListener( 'scroll', hideCue, { passive: true } );
 
 	// Step timings come from the recording, so a new one needs no edits here.
-	fetch( `${ videoBase }story-timings.json` )
-		.then( ( response ) => response.json() )
-		.then( ( timings ) => {
-			const end = timings.at( -1 ).t1;
-			for ( const step of steps ) {
-				// The intro holds the opening frame; the final step, the last one.
-				const at = step.hasAttribute( 'data-final' ) ? end : 0;
-				const timing = timings.find( ( t ) => t.id === step.dataset.id ) ?? { t0: at, t1: at };
-				step.dataset.t0 = timing.t0;
-				step.dataset.t1 = timing.t1;
-			}
-		} );
+	manifest.then( ( { steps: timings } ) => {
+		const end = timings.at( -1 ).t1;
+		for ( const step of steps ) {
+			// The intro holds the opening frame; the final step, the last one.
+			const at = step.hasAttribute( 'data-final' ) ? end : 0;
+			const timing = timings.find( ( t ) => t.id === step.dataset.id ) ?? { t0: at, t1: at };
+			step.dataset.t0 = timing.t0;
+			step.dataset.t1 = timing.t1;
+		}
+	} );
 
 	// The step crossing the middle of the screen picks the moment of the video.
 	const targetTime = () => {

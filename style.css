@@ -7,7 +7,7 @@ Description: A focused block theme for the Cortext product site and release note
 Requires at least: 6.6
 Tested up to: 7.0
 Requires PHP: 7.4
-Version: 0.1.0
+Version: 0.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: cortext-website
@@ -1177,6 +1177,18 @@ a:hover {
 	top: max(10vh, 230px);
 }
 
+/* Cortext light's colors, from palettes/cortext.json in the plugin, so what
+   the site draws over the recording looks like the app inside it. */
+.cortext-story {
+	--cortext-sidebar: #f4f6fa;
+	--cortext-strong: #181e2a;
+	--cortext-text: #191e28;
+	--cortext-muted: #6a707d;
+	--cortext-line: #dde0e6;
+	--cortext-accent: #0371e0;
+	--cortext-on-accent: #fff;
+}
+
 .cortext-story__frame {
 	aspect-ratio: 16 / 9;
 	background: #fff;
@@ -1241,8 +1253,8 @@ a:hover {
 }
 
 .cortext-story__live {
-	background: rgba(252, 252, 251, 0.88);
-	color: #16181d;
+	background: rgb(244 246 250 / 90%);
+	color: var(--cortext-text);
 	display: grid;
 	inset: 0;
 	opacity: 0;
@@ -1254,10 +1266,10 @@ a:hover {
 }
 
 .cortext-story__live button {
-	background: #16181d;
+	background: var(--cortext-accent);
 	border: 0;
 	border-radius: 8px;
-	color: #fcfcfb;
+	color: var(--cortext-on-accent);
 	cursor: pointer;
 	font: 600 16px/1 inherit;
 	font-family: inherit;
@@ -1265,19 +1277,19 @@ a:hover {
 }
 
 .cortext-story__live button:focus-visible {
-	outline: 2px solid #1d55d1;
+	outline: 2px solid var(--cortext-accent);
 	outline-offset: 3px;
 }
 
 .cortext-story__live small {
-	color: #5d6470;
+	color: var(--cortext-muted);
 	display: block;
 	font-size: 14px;
 	margin-top: 10px;
 }
 
 .cortext-story__progress {
-	background: #e4e5e2;
+	background: var(--cortext-line);
 	border-radius: 2px;
 	height: 4px;
 	margin: 14px auto 0;
@@ -1287,7 +1299,7 @@ a:hover {
 }
 
 .cortext-story__progress i {
-	background: #16181d;
+	background: var(--cortext-accent);
 	display: block;
 	height: 100%;
 	transform: scaleX(0);
@@ -1303,11 +1315,11 @@ a:hover {
 }
 
 .cortext-story__back {
-	background: rgba(22, 24, 29, 0.9);
+	background: rgb(24 30 42 / 90%);
 	border: 0;
 	border-radius: 8px;
 	bottom: 14px;
-	color: #fcfcfb;
+	color: #fff;
 	cursor: pointer;
 	font: inherit;
 	font-size: 14px;
@@ -1363,10 +1375,10 @@ a:hover {
 /* Over the frame on hover: clicking opens this step in a real Cortext. */
 .cortext-story__hint {
 	align-items: center;
-	background: rgba(22, 24, 29, 0.92);
+	background: rgb(24 30 42 / 92%);
 	border-radius: 999px;
 	box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
-	color: #fcfcfb;
+	color: #fff;
 	display: flex;
 	font-size: 15px;
 	font-weight: 600;
@@ -1392,40 +1404,41 @@ a:hover {
 	transition: filter 200ms ease;
 }
 
+/* Also for keyboard users, when the recording has focus. */
+.cortext-story.is-ready:not(.is-live, .is-starting, .is-final) .cortext-story__frame:has(video:focus-visible) .cortext-story__hint {
+	opacity: 1;
+	transform: translate(-50%, -50%);
+}
+
 @media (hover: hover) {
-	.cortext-story.is-ready .cortext-story__frame:hover .cortext-story__hint {
+	.cortext-story.is-ready:not(.is-live, .is-starting, .is-final) .cortext-story__frame:hover .cortext-story__hint {
 		opacity: 1;
 		transform: translate(-50%, -50%);
 	}
 
-	.cortext-story.is-ready .cortext-story__frame:hover video {
+	.cortext-story.is-ready:not(.is-live, .is-starting, .is-final) .cortext-story__frame:hover video {
 		filter: brightness(0.9);
 	}
 }
 
-/* No hover on touch screens: a smaller hint stays in the corner. */
+/* No hover on touch screens: a small hint stays in the corner. */
 @media (hover: none) {
-	.cortext-story.is-ready .cortext-story__hint {
-		bottom: 10px;
-		font-size: 13px;
+	.cortext-story.is-ready:not(.is-live, .is-starting, .is-final) .cortext-story__hint {
+		bottom: 8px;
+		font-size: 12px;
+		gap: 5px;
 		left: auto;
 		opacity: 1;
-		padding: 7px 13px 7px 10px;
-		right: 10px;
+		padding: 4px 10px 4px 7px;
+		right: 8px;
 		top: auto;
 		transform: none;
 	}
-}
 
-.cortext-story.is-live .cortext-story__hint,
-.cortext-story.is-starting .cortext-story__hint,
-.cortext-story.is-final .cortext-story__hint {
-	opacity: 0;
-}
-
-.cortext-story.is-live .cortext-story__frame:hover video,
-.cortext-story.is-starting .cortext-story__frame:hover video {
-	filter: none;
+	.cortext-story__hint svg {
+		height: 14px;
+		width: 14px;
+	}
 }
 
 .cortext-story__caption {
@@ -1690,6 +1703,11 @@ a:hover {
 @media (prefers-reduced-motion: reduce) {
 	.cortext-story__try {
 		transform: none;
+	}
+
+	/* Fade in place, without the rise. */
+	.cortext-story__hint {
+		transition-property: opacity;
 	}
 
 	.cortext-story__scroll svg {
