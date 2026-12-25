@@ -80,6 +80,47 @@ function cortext_website_enqueue_clicks() {
 add_action( 'wp_enqueue_scripts', 'cortext_website_enqueue_clicks' );
 
 /**
+ * Load what the roadmap page adds to Cortext's collection view.
+ */
+function cortext_website_enqueue_roadmap() {
+	if ( ! is_page( 'roadmap' ) ) {
+		return;
+	}
+	wp_enqueue_script_module(
+		'cortext-website-roadmap',
+		get_theme_file_uri( 'assets/js/roadmap.js' ),
+		array(),
+		wp_get_theme()->get( 'Version' )
+	);
+}
+add_action( 'wp_enqueue_scripts', 'cortext_website_enqueue_roadmap' );
+
+/**
+ * Show published Cortext documents, like the roadmap's features, in this
+ * theme's single-crtxt_document.html, with the site's header and footer.
+ * WordPress has already picked that template when Cortext swaps in its own.
+ *
+ * @param string $template Template file about to load.
+ * @return string
+ */
+function cortext_website_document_template( $template ) {
+	return is_singular( 'crtxt_document' ) ? ABSPATH . WPINC . '/template-canvas.php' : $template;
+}
+add_filter( 'template_include', 'cortext_website_document_template', 20 );
+
+/**
+ * The roadmap's collection has to be published for its features to show, so
+ * it gets an address of its own. Send it to the page.
+ */
+function cortext_website_redirect_roadmap_collection() {
+	if ( is_singular( 'crtxt_document' ) && 'roadmap' === get_queried_object()->post_name ) {
+		wp_safe_redirect( home_url( '/roadmap/' ), 301 );
+		exit;
+	}
+}
+add_action( 'template_redirect', 'cortext_website_redirect_roadmap_collection' );
+
+/**
  * Let blocks show what the Cortext plugin needs, as WordPress.org lists it, so
  * a release never leaves an old minimum on the site. When WordPress.org can't
  * be reached, the block keeps the text it was saved with.

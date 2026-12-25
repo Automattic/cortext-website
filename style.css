@@ -7,7 +7,7 @@ Description: A focused block theme for the Cortext product site and release note
 Requires at least: 6.6
 Tested up to: 7.0
 Requires PHP: 7.4
-Version: 0.3.7
+Version: 0.3.8
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: cortext-website
@@ -1227,6 +1227,138 @@ a:hover {
 
 	.reading-width {
 		font-size: 1rem;
+	}
+}
+
+/* Roadmap: Cortext's collection views and documents in the site's colors. */
+body {
+	--cortext-canvas-surface: #0b1c33;
+	--cortext-gray-100: #071426;
+	--cortext-gray-200: #173456;
+	--cortext-gray-400: rgb(85 230 255 / 40%);
+	--cortext-gray-700: #9fb4cc;
+	--cortext-text: #f5faff;
+	--cortext-text-strong: #f5faff;
+	--cortext-text-muted: #9fb4cc;
+	--cortext-row-detail-muted: #9fb4cc;
+	--cortext-accent: #55e6ff;
+	--cortext-option-gray-bg: #3f4145;
+	--cortext-option-gray-fg: #d0d2d6;
+	--cortext-option-yellow-bg: #494121;
+	--cortext-option-yellow-fg: #e7d17c;
+	--cortext-option-green-bg: #2d4933;
+	--cortext-option-green-fg: #a2e4af;
+	--cortext-option-blue-bg: #2c435a;
+	--cortext-option-blue-fg: #aed5ff;
+}
+
+.wp-block-cortext-data-view {
+	--wp-dataviews-color-background: #071426;
+	--wpds-color-foreground-content-neutral: #f5faff;
+	--wpds-color-foreground-content-neutral-weak: #c7d4e3;
+	--wpds-color-foreground-interactive-neutral: #f5faff;
+	--wpds-color-stroke-surface-neutral-weak: #173456;
+}
+
+.wp-block-cortext-data-view .cortext-board {
+	padding-left: 0;
+	padding-right: 0;
+}
+
+/* The four columns share the page's width. */
+.wp-block-cortext-data-view .cortext-board__column {
+	flex-grow: 1;
+}
+
+/* The version, under what the feature does. */
+.wp-block-cortext-data-view .cortext-board__card-field + .cortext-board__card-field {
+	color: #9fb4cc;
+	font-size: 0.85rem;
+}
+
+.wp-block-cortext-data-view .dataviews-view-table tbody td .dataviews-view-table__cell-content-wrapper {
+	line-height: 1.5;
+	max-height: none;
+	text-wrap: pretty;
+	white-space: normal;
+}
+
+.roadmap .entry-header {
+	margin-bottom: 0;
+}
+
+.roadmap .entry-header .wp-block-post-excerpt {
+	max-width: 46rem;
+	text-wrap: pretty;
+}
+
+.roadmap-ideas {
+	color: #c7d4e3;
+	margin: 1rem 0 clamp(2rem, 5vw, 3.5rem);
+	text-wrap: pretty;
+}
+
+.roadmap-ideas a,
+.cortext-public-page__body p a,
+.back-link a:hover {
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.back-link {
+	margin-bottom: 1.25rem;
+}
+
+.back-link a {
+	display: inline-block;
+	padding: 0.5rem 0;
+}
+
+/* A feature: on its own page and in the panel beside the board. */
+.cortext-public-page__body .wp-block-post-title {
+	font-size: clamp(2rem, 5vw, 3.25rem);
+	letter-spacing: -0.04em;
+	margin-bottom: 1.25rem;
+	text-wrap: balance;
+}
+
+.cortext-public-peek {
+	overscroll-behavior: contain;
+}
+
+.cortext-public-page__body p {
+	color: #c7d4e3;
+	font-size: 1.08rem;
+	margin-top: 1.5rem;
+	text-wrap: pretty;
+}
+
+@media (min-width: 782px) {
+	.wp-block-cortext-data-view .dataviews-view-table tbody td:first-child {
+		min-width: 18rem;
+	}
+}
+
+/* On a phone the board scrolls sideways to the screen's edges, its first
+   column in line with the text. */
+@media (max-width: 781px) {
+	.roadmap .wp-block-cortext-data-view {
+		margin-left: calc(-1 * var(--wp--style--root--padding-left));
+		margin-right: calc(-1 * var(--wp--style--root--padding-right));
+		max-width: none;
+	}
+
+	.roadmap .wp-block-cortext-data-view :is(.cortext-public-views__tabs, .cortext-board) {
+		padding-left: var(--wp--style--root--padding-left);
+		padding-right: var(--wp--style--root--padding-right);
+	}
+
+	.cortext-public-peek__body {
+		--cortext-public-page-gutter: 1.5rem;
+	}
+
+	.cortext-document-properties__item {
+		grid-template-columns: 6.5rem minmax(0, 1fr);
 	}
 }
 
