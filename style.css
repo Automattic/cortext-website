@@ -7,7 +7,7 @@ Description: A focused block theme for the Cortext product site and release note
 Requires at least: 6.6
 Tested up to: 7.0
 Requires PHP: 7.4
-Version: 0.3.3
+Version: 0.3.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: cortext-website
@@ -268,6 +268,12 @@ a:hover {
 	letter-spacing: 0.12em;
 	margin-bottom: 1rem;
 	text-transform: uppercase;
+}
+
+/* These sections size their paragraphs; the label keeps its own size. */
+.final-cta .eyebrow,
+.page-hero .eyebrow {
+	font-size: 0.75rem;
 }
 
 .section-heading {
@@ -683,8 +689,10 @@ a:hover {
 	margin-top: 1rem;
 }
 
-.notes-footer-link {
+/* As wide as the cards above it. */
+.latest-notes .notes-footer-link {
 	margin-top: 2rem;
+	max-width: var(--wp--style--global--wide-size);
 }
 
 /* Blog, archive, search, and singular views */
@@ -790,6 +798,10 @@ a:hover {
 
 .reading-width a {
 	text-decoration: underline;
+}
+
+.reading-width .wp-block-button__link {
+	text-decoration: none;
 }
 
 .reading-width blockquote {
@@ -912,8 +924,10 @@ a:hover {
 	width: calc(100% - clamp(2rem, 8vw, 4rem));
 }
 
-.site-footer__brand {
+.site-footer .site-footer__brand {
 	max-width: 480px;
+	padding-left: 0;
+	padding-right: 0;
 }
 
 .site-footer__brand .wp-block-site-logo img {
@@ -1125,7 +1139,6 @@ a:hover {
 
 .cortext-story__ctas button {
 	cursor: pointer;
-	font: inherit;
 }
 
 .cortext-story__step {
@@ -1186,6 +1199,8 @@ a:hover {
 	--cortext-muted: #6a707d;
 	--cortext-line: #dde0e6;
 	--cortext-accent: #0371e0;
+	/* The accent, darker, so small links read on the sidebar color. */
+	--cortext-link: #025bb5;
 	--cortext-on-accent: #fff;
 }
 
@@ -1271,8 +1286,10 @@ a:hover {
 	border-radius: 8px;
 	color: var(--cortext-on-accent);
 	cursor: pointer;
-	font: 600 16px/1 inherit;
 	font-family: inherit;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1;
 	padding: 13px 20px;
 }
 
@@ -1288,8 +1305,8 @@ a:hover {
 	margin-top: 10px;
 }
 
-.cortext-story__elsewhere {
-	color: var(--cortext-accent);
+.cortext-story__live .cortext-story__elsewhere {
+	color: var(--cortext-link);
 	display: block;
 	font-size: 13px;
 	margin-top: 10px;
@@ -1357,7 +1374,8 @@ a:hover {
 }
 
 .cortext-story.is-final .cortext-story__live,
-.cortext-story.is-starting .cortext-story__live {
+.cortext-story.is-starting .cortext-story__live,
+.cortext-story.is-failed .cortext-story__live {
 	opacity: 1;
 	pointer-events: auto;
 }
@@ -1408,6 +1426,11 @@ a:hover {
 	z-index: 2;
 }
 
+/* No step has set its text yet. */
+.cortext-story__hint:has(span:empty) {
+	display: none;
+}
+
 .cortext-story__hint svg {
 	color: #ffd166;
 	flex: none;
@@ -1418,25 +1441,25 @@ a:hover {
 }
 
 /* Also for keyboard users, when the recording has focus. */
-.cortext-story.is-ready:not(.is-live, .is-starting, .is-final) .cortext-story__frame:has(video:focus-visible) .cortext-story__hint {
+.cortext-story.is-ready:not(.is-live, .is-starting, .is-failed, .is-final) .cortext-story__frame:has(video:focus-visible) .cortext-story__hint {
 	opacity: 1;
 	transform: translate(-50%, -50%);
 }
 
 @media (hover: hover) {
-	.cortext-story.is-ready:not(.is-live, .is-starting, .is-final) .cortext-story__frame:hover .cortext-story__hint {
+	.cortext-story.is-ready:not(.is-live, .is-starting, .is-failed, .is-final) .cortext-story__frame:hover .cortext-story__hint {
 		opacity: 1;
 		transform: translate(-50%, -50%);
 	}
 
-	.cortext-story.is-ready:not(.is-live, .is-starting, .is-final) .cortext-story__frame:hover video {
+	.cortext-story.is-ready:not(.is-live, .is-starting, .is-failed, .is-final) .cortext-story__frame:hover video {
 		filter: brightness(0.9);
 	}
 }
 
 /* No hover on touch screens: a small hint stays in the corner. */
 @media (hover: none) {
-	.cortext-story.is-ready:not(.is-live, .is-starting, .is-final) .cortext-story__hint {
+	.cortext-story.is-ready:not(.is-live, .is-starting, .is-failed, .is-final) .cortext-story__hint {
 		bottom: 8px;
 		font-size: 12px;
 		gap: 5px;
@@ -1706,6 +1729,31 @@ a:hover {
 	/* Room for the arrow between the intro and the frame. */
 	.cortext-story__step.cortext-story__lead {
 		padding-bottom: 96px;
+	}
+}
+
+/* Too short for the text under the recording, like a phone held sideways: beside it. */
+@media (max-width: 900px) and (orientation: landscape) {
+	.cortext-story__sticky {
+		display: flex;
+		gap: 16px;
+	}
+
+	.cortext-story__frame {
+		flex: none;
+		margin-left: 0;
+		max-height: none;
+		width: min(62%, (100vh - 100px) * 16 / 9);
+	}
+
+	.cortext-story__caption {
+		flex: 1;
+		padding-top: 0;
+	}
+
+	.cortext-story__try {
+		left: calc(62% - 108px);
+		right: auto;
 	}
 }
 

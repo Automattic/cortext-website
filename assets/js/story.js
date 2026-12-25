@@ -25,9 +25,10 @@ if ( root ) {
 	const liveBox = root.querySelector( '.cortext-story__live' );
 	const back = root.querySelector( '.cortext-story__back' );
 	// The overlay's controls stay out of reach until they show: "Open your own
-	// copy" on the last step and while starting, "Back to the tour" once live.
+	// copy" on the last step, while starting and if that fails, "Back to the
+	// tour" once live.
 	const syncInert = () => {
-		liveBox.inert = ! root.matches( '.is-final, .is-starting' );
+		liveBox.inert = ! root.matches( '.is-final, .is-starting, .is-failed' );
 		back.inert = ! root.classList.contains( 'is-live' );
 	};
 	syncInert();
@@ -153,6 +154,9 @@ if ( root ) {
 		}
 	} );
 
+	// The step the demo was opened from when it couldn't start.
+	let failedStep;
+
 	// The step crossing the middle of the screen picks the moment of the video.
 	const targetTime = () => {
 		const middle = innerHeight * 0.5;
@@ -167,6 +171,10 @@ if ( root ) {
 			}
 			if ( middle >= box.top && middle < box.bottom ) {
 				if ( ! step.classList.contains( 'is-active' ) ) {
+					// Scrolling on from where the demo couldn't start goes back to the tour.
+					if ( failedStep === steps.find( ( s ) => s.classList.contains( 'is-active' ) ) ) {
+						root.classList.remove( 'is-failed' );
+					}
 					steps.forEach( ( s ) => s.classList.toggle( 'is-active', s === step ) );
 					// How far down the story people get.
 					count( 'cortext-website-story', step.dataset.id || 'final' );
@@ -468,6 +476,7 @@ if ( root ) {
 		opener = from;
 		const step = at ?? steps.find( ( s ) => s.classList.contains( 'is-active' ) );
 		count( 'cortext-website-demo', 'try' );
+		root.classList.remove( 'is-failed' );
 		root.classList.add( 'is-starting' );
 		booting ??= boot();
 		status.textContent = progress.caption;
@@ -480,7 +489,12 @@ if ( root ) {
 		} catch {
 			count( 'cortext-website-demo', 'failed' );
 			booting = null;
-			root.classList.remove( 'is-starting' );
+			// Escape while it was starting.
+			if ( ! root.classList.contains( 'is-starting' ) ) {
+				return;
+			}
+			failedStep = step;
+			root.classList.replace( 'is-starting', 'is-failed' );
 			status.textContent = "Couldn't start Cortext here. Try again, or use the demo.";
 			return;
 		}
@@ -521,10 +535,10 @@ if ( root ) {
 	// Back to the recording. The copy stays loaded, so trying again is quick.
 	// Starting keeps going in the background, so trying again is quick.
 	const closeLive = () => {
-		if ( ! root.matches( '.is-live, .is-starting' ) ) {
+		if ( ! root.matches( '.is-live, .is-starting, .is-failed' ) ) {
 			return;
 		}
-		root.classList.remove( 'is-live', 'is-starting' );
+		root.classList.remove( 'is-live', 'is-starting', 'is-failed' );
 		iframe.tabIndex = -1;
 		const box = opener?.getBoundingClientRect();
 		const onScreen = box && box.bottom > 0 && box.top < innerHeight;
@@ -557,26 +571,26 @@ if ( root ) {
 		liveBox.firstElementChild.append( elsewhere );
 	}
 
-	root.querySelector( '.cortext-story__live button' ).addEventListener( 'click', ( event ) => {
-		event.stopPropagation();
-		openLive();
-	} );
-	video.addEventListener( 'click', () => openLive() );
-	// Like the other demo buttons, it opens Playground in a new tab where the
+	// Like the other demo buttons, these open Playground in a new tab where the
 	// screen is too narrow for the app inside the frame.
 	const wide = matchMedia( '(min-width: 900px)' );
-	root.querySelector( '.cortext-story__try-button' )?.addEventListener( 'click', () => {
+	const openDemo = () => {
 		if ( wide.matches || ! playgroundUrl ) {
 			openLive();
 			return;
 		}
 		count( 'cortext-website-click', 'playground' );
 		open( playgroundUrl, '_blank', 'noopener' );
-	} );
+	};
+	root.querySelector( '.cortext-story__live button' ).addEventListener( 'click', openDemo );
+	root.querySelector( '.cortext-story__try-button' )?.addEventListener( 'click', openDemo );
+	video.addEventListener( 'click', () => openLive() );
 	// The demo buttons in the header and at the bottom open it here, at the top
 	// of the tour, where it starts on the opening book.
 	const tryFromTop = ( from ) => {
 		scrollTo( { top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' } );
+		// The steps on the way up aren't someone scrolling on from the first one.
+		steps.forEach( ( s ) => s.classList.remove( 'is-active' ) );
 		openLive( from, steps[ 0 ] );
 	};
 	document.addEventListener( 'cortext-website:try', ( event ) => {
