@@ -228,6 +228,10 @@ if ( root ) {
 
 	// The real thing, saved in the visitor's browser.
 	const SITE = 'cortext-website-story/v1';
+	// The folder with the saved copy. An update writes the new copy to the other
+	// folder and only then names it here, so stopping halfway leaves the old one.
+	const FOLDERS = [ SITE, 'cortext-website-story/v2' ];
+	const FOLDER = `${ SITE }/folder`;
 	const live = {};
 	let booting = null;
 
@@ -249,19 +253,103 @@ if ( root ) {
 	};
 	requestAnimationFrame( animateProgress );
 
+	// Holds the copy until the page closes, so another tab can't move it to a
+	// new folder while this one still saves to the old one. Alone, the page gets
+	// a function to call once it's done updating. Otherwise it gets null, after
+	// waiting for any update in another tab to end.
+	const holdCopy = async () => {
+		const hold = ( options ) =>
+			new Promise( ( resolve, reject ) => {
+				navigator.locks
+					.request( SITE, options, ( lock ) => lock && new Promise( ( release ) => resolve( release ) ) )
+					.then( () => resolve( null ), reject );
+			} );
+		const release = await hold( { ifAvailable: true } );
+		const shared = hold( { mode: 'shared' } );
+		if ( ! release ) {
+			await shared;
+		}
+		return release;
+	};
+
+	// Empties a folder without reading it: Playground deletes the saved folder
+	// along with the empty one that stands for it.
+	const deleteCopy = async ( client, folder ) => {
+		const [ parent, name ] = folder.split( '/' );
+		const mountpoint = '/tmp/copies';
+		await client.mkdirTree( `${ mountpoint }/${ name }` );
+		await client.mountOpfs( { device: { type: 'opfs', path: parent }, mountpoint, initialSyncDirection: 'memfs-to-opfs' } );
+		await client.rmdir( `${ mountpoint }/${ name }`, { recursive: true } );
+		await client.unmountOpfs( mountpoint );
+	};
+
+	// Puts the latest Cortext in the saved copy, which is open from `folder`, and
+	// returns the client to use. If anything fails, the copy stays as it was.
+	const updateCopy = async ( { client, folder, latest, installPlugin, reopen } ) => {
+		let detached = false;
+		try {
+			const plugin = await latest;
+			const { text: outdated } = await client.run( {
+				code: `<?php require '/wordpress/wp-load.php';
+					echo defined( 'CORTEXT_VERSION' )
+						&& version_compare( CORTEXT_VERSION, getenv( 'LATEST' ), '<' )
+						&& is_wp_version_compatible( getenv( 'WP_NEEDED' ) )
+						&& is_php_version_compatible( getenv( 'PHP_NEEDED' ) ) ? 'yes' : 'no';`,
+				env: { LATEST: plugin.version, WP_NEEDED: plugin.requires || '', PHP_NEEDED: plugin.requires_php || '' },
+			} );
+			if ( outdated !== 'yes' ) {
+				return client;
+			}
+			stage( 'Updating Cortext…', 92 );
+			const download = await fetch( plugin.download_link, { signal: AbortSignal.timeout( 30000 ) } );
+			if ( ! download.ok ) {
+				return client;
+			}
+			const zip = new File( [ await download.blob() ], 'cortext.zip' );
+			// From here on, changes stay in memory until they reach the new folder.
+			await client.unmountOpfs( '/wordpress' );
+			detached = true;
+			await installPlugin( client, { pluginData: zip, options: { activate: false } } );
+			// Loading WordPress also runs Cortext's own upgrade steps.
+			const { text: version } = await client.run( { code: `<?php require '/wordpress/wp-load.php'; echo CORTEXT_VERSION;` } );
+			if ( version !== plugin.version ) {
+				throw new Error( `Cortext is at ${ version }, not ${ plugin.version }` );
+			}
+			const next = FOLDERS.find( ( name ) => name !== folder );
+			await deleteCopy( client, next );
+			await client.mountOpfs( { device: { type: 'opfs', path: next }, mountpoint: '/wordpress', initialSyncDirection: 'memfs-to-opfs' } );
+			await client.flushOpfs( '/wordpress' );
+			localStorage.setItem( FOLDER, next );
+			await deleteCopy( client, folder ).catch( () => {} );
+			return client;
+		} catch {
+			return detached ? reopen() : client;
+		}
+	};
+
 	const boot = async () => {
-		const saved = localStorage.getItem( SITE ) === 'saved';
+		const isSaved = () => localStorage.getItem( SITE ) === 'saved';
+		let saved = isSaved();
 		stage( saved ? 'Opening your copy…' : 'Downloading WordPress…', saved ? 80 : 45 );
 		const playground = await import( 'https://playground.wordpress.net/client/index.js' );
+		const doneUpdating = await holdCopy();
+		// Another tab may have saved it while this one waited.
+		saved = isSaved();
+		// Asked while the copy opens, so checking for a new version adds no wait.
+		const latest = saved
+			? fetch( 'https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request[slug]=cortext', { signal: AbortSignal.timeout( 5000 ) } ).then( ( response ) => response.json() )
+			: null;
+		latest?.catch( () => {} );
+		const folder = ( saved && localStorage.getItem( FOLDER ) ) || SITE;
 		const mount = {
-			device: { type: 'opfs', path: SITE },
+			device: { type: 'opfs', path: folder },
 			mountpoint: '/wordpress',
 			initialSyncDirection: saved ? 'opfs-to-memfs' : 'memfs-to-opfs',
 		};
 		// Cortext's own usage statistics stay off in the demo, so throwaway
 		// copies never count as installs.
 		const constants = { CORTEXT_USAGE_SHARING: false };
-		const client = await playground.startPlaygroundWeb( {
+		const start = () => playground.startPlaygroundWeb( {
 			iframe,
 			remoteUrl: 'https://playground.wordpress.net/remote.html',
 			blueprint: saved
@@ -282,10 +370,18 @@ if ( root ) {
 			mounts: saved ? [ mount ] : [],
 			onClientConnected: () => ! saved && stage( 'Installing Cortext and its sample library…', 92 ),
 		} );
-		await client.isReady();
-		if ( ! saved ) {
-			await client.mountOpfs( mount );
-			localStorage.setItem( SITE, 'saved' );
+		let client;
+		try {
+			client = await start();
+			await client.isReady();
+			if ( ! saved ) {
+				await client.mountOpfs( mount );
+				localStorage.setItem( SITE, 'saved' );
+			} else if ( doneUpdating ) {
+				client = await updateCopy( { client, folder, latest, installPlugin: playground.installPlugin, reopen: start } );
+			}
+		} finally {
+			doneUpdating?.();
 		}
 		// No tour, no inspector, and the document each step continues in.
 		const result = await client.run( {
