@@ -120,6 +120,61 @@ function cortext_website_plugin_binding_value( $args ) {
 }
 
 /**
+ * Let the Mac download button point straight at the latest release's disk
+ * image. When GitHub can't be read, the button keeps the address it was saved
+ * with: the page of the latest release.
+ */
+function cortext_website_register_mac_bindings() {
+	register_block_bindings_source(
+		'cortext-website/mac',
+		array(
+			'label'              => __( 'Cortext for Mac', 'cortext-website' ),
+			'get_value_callback' => 'cortext_website_mac_download_url',
+		)
+	);
+}
+add_action( 'init', 'cortext_website_register_mac_bindings' );
+
+/**
+ * Return the address of the latest disk image, from the file the Mac app reads
+ * to update itself. Unlike GitHub's API, it has no hourly limit per server.
+ *
+ * @return string|null
+ */
+function cortext_website_mac_download_url() {
+	$url = get_transient( 'cortext_website_mac_download' );
+	if ( false === $url ) {
+		$releases = 'https://github.com/Automattic/cortext/releases/';
+		$response = wp_remote_get( $releases . 'latest/download/latest-mac.yml', array( 'timeout' => 3 ) );
+		$body     = 200 === wp_remote_retrieve_response_code( $response ) ? wp_remote_retrieve_body( $response ) : '';
+		$found    = preg_match( '/^version: (\d+\.\d+\.\d+)\s*$/m', $body, $version )
+			&& preg_match( '/^\s*- url: ([\w.-]+\.dmg)\s*$/m', $body, $file );
+		$url      = $found ? "{$releases}download/{$version[1]}/{$file[1]}" : '';
+		// Follow a new release within the hour, and ask again soon after a failure.
+		set_transient( 'cortext_website_mac_download', $url, $url ? HOUR_IN_SECONDS : 5 * MINUTE_IN_SECONDS );
+	}
+
+	return $url ? $url : null;
+}
+
+/**
+ * On the blog, only the newest post shows its image.
+ *
+ * @param string $content Rendered block.
+ * @param array  $block   Parsed block.
+ * @return string
+ */
+function cortext_website_feature_latest_post( $content, $block ) {
+	if ( 'post-card__image' !== ( $block['attrs']['className'] ?? '' ) ) {
+		return $content;
+	}
+
+	$latest = $GLOBALS['wp_query']->posts[0] ?? null;
+	return ! is_paged() && $latest && get_the_ID() === $latest->ID ? $content : '';
+}
+add_filter( 'render_block_core/post-featured-image', 'cortext_website_feature_latest_post', 10, 2 );
+
+/**
  * Keep public discussion disabled. The site does not expose a comment form.
  */
 function cortext_website_disable_comments_support() {

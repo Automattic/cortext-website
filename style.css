@@ -7,7 +7,7 @@ Description: A focused block theme for the Cortext product site and release note
 Requires at least: 6.6
 Tested up to: 7.0
 Requires PHP: 7.4
-Version: 0.3.4
+Version: 0.3.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: cortext-website
@@ -185,29 +185,44 @@ a:hover {
 }
 
 .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content {
-	align-items: flex-start;
+	align-items: stretch;
 	padding-top: 4.5rem;
 	width: 100%;
 }
 
-.wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__container {
+/* One class more than core's own rules for the open menu. */
+.primary-navigation .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content .wp-block-navigation__container {
 	align-items: stretch;
-	gap: 0.35rem;
+	gap: 0;
 	width: 100%;
 }
 
-.wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation-item {
+.primary-navigation .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content .wp-block-navigation-item {
+	align-items: stretch;
 	width: 100%;
 }
 
-.wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation-item__content {
-	font-size: 1.35rem;
-	padding: 0.7rem 0;
+.primary-navigation .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content .wp-block-navigation-item:not(.nav-cta) {
+	border-bottom: 1px solid rgb(159 180 204 / 16%);
+}
+
+/* A finger-sized target, with the cross where it was. */
+.is-menu-open .wp-block-navigation__responsive-container-close {
+	margin: -10px;
+	padding: 10px;
+}
+
+.primary-navigation .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content .wp-block-navigation-item__content {
+	font-size: 1.5rem;
+	padding: 0.95rem 0;
+	text-align: left;
 	width: 100%;
 }
 
-.wp-block-navigation__responsive-container.is-menu-open .nav-cta .wp-block-navigation-item__content {
-	margin-top: 0.5rem;
+.primary-navigation .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content .nav-cta .wp-block-navigation-item__content {
+	font-size: 1.1rem;
+	margin-top: 1rem;
+	padding: 0.9rem;
 	text-align: center;
 }
 
@@ -270,8 +285,7 @@ a:hover {
 	text-transform: uppercase;
 }
 
-/* These sections size their paragraphs; the label keeps its own size. */
-.final-cta .eyebrow,
+/* This section sizes its paragraphs; the label keeps its own size. */
 .page-hero .eyebrow {
 	font-size: 0.75rem;
 }
@@ -607,11 +621,6 @@ a:hover {
 	max-width: 660px;
 }
 
-.final-cta .final-cta__elsewhere {
-	font-size: 0.95rem;
-	margin-top: 1.25rem;
-}
-
 /* Post cards */
 
 .latest-notes {
@@ -687,6 +696,73 @@ a:hover {
 	display: inline-block;
 	font-weight: 700;
 	margin-top: 1rem;
+}
+
+/* On the blog and archives, the title follows its date. */
+.archive-posts .post-card {
+	min-height: 0;
+}
+
+.archive-posts .post-card .wp-block-post-date {
+	margin-bottom: 0.6rem;
+}
+
+.archive-posts .post-card .wp-block-post-title {
+	margin-bottom: 0.6rem;
+	margin-top: 0;
+}
+
+/* The newest post on the blog, with its image, takes the whole row. */
+.archive-posts .wp-block-post:has(.post-card__image) {
+	grid-column: 1 / -1;
+}
+
+.post-card:has(.post-card__image) {
+	overflow: hidden;
+	padding-top: 0;
+}
+
+.post-card.is-layout-constrained > .post-card__image {
+	aspect-ratio: 40 / 21;
+	margin: 0 calc(-1 * clamp(1.35rem, 3vw, 2rem)) 1.5rem !important;
+}
+
+.post-card__image :is(a, img) {
+	display: block;
+	height: 100%;
+	object-fit: cover;
+	width: 100%;
+}
+
+@media (min-width: 901px) {
+	.post-card:has(.post-card__image) {
+		column-gap: 2.5rem;
+		display: grid;
+		grid-template-columns: 1.25fr 1fr;
+		grid-template-rows: 1fr auto auto 1fr;
+		padding: 0 2.5rem 0 0;
+	}
+
+	.post-card.is-layout-constrained > .post-card__image {
+		grid-row: 1 / 5;
+		margin: 0 !important;
+	}
+
+	.post-card__image ~ * {
+		grid-column: 2;
+	}
+
+	.post-card__image ~ .wp-block-post-date {
+		align-self: end;
+	}
+
+	.post-card__image ~ .wp-block-post-title {
+		font-size: 2.4rem;
+	}
+
+	.post-card__image ~ .wp-block-post-excerpt {
+		margin-top: 0;
+	}
 }
 
 /* As wide as the cards above it. */
@@ -839,6 +915,63 @@ a:hover {
 	margin-top: 3rem;
 }
 
+/* Download: the ways to run Cortext, side by side. */
+.entry-shell:has(.ways) .entry-header {
+	margin-bottom: 2.5rem;
+}
+
+.entry-shell:has(.ways) > :is(.entry-header, .reading-width),
+.entry-shell:has(.ways) > :is(.entry-header, .reading-width) > * {
+	max-width: var(--wp--style--global--wide-size);
+}
+
+.entry-shell:has(.ways) .entry-header h1 {
+	font-size: clamp(2.7rem, 5vw, 4.5rem);
+}
+
+.entry-shell:has(.ways) .wp-block-post-excerpt__excerpt {
+	max-width: var(--wp--style--global--content-size);
+}
+
+.ways {
+	display: grid;
+	gap: 1rem;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.way {
+	background: #071426;
+	border: 1px solid rgb(159 180 204 / 15%);
+	border-radius: 18px;
+	display: flex;
+	flex-direction: column;
+	padding: clamp(1.35rem, 3vw, 2rem);
+}
+
+.ways > .way {
+	margin-block: 0;
+}
+
+.way h2 {
+	font-size: 1.5rem;
+	margin: 0 0 0.75rem;
+}
+
+.way p {
+	line-height: 1.55;
+	margin: 0 0 0.75rem;
+}
+
+.way .requirements {
+	color: #9fb4cc;
+	font-size: 0.9rem;
+}
+
+.way .wp-block-buttons {
+	margin-top: auto;
+	padding-top: 1rem;
+}
+
 .post-navigation {
 	border-top: 1px solid rgb(159 180 204 / 18%);
 	margin-top: 4rem;
@@ -977,6 +1110,15 @@ a:hover {
 	.post-grid .wp-block-post:last-child:nth-child(odd) {
 		grid-column: 1 / -1;
 	}
+
+	/* After the featured post, the cards pair up from the second. */
+	.post-grid .wp-block-post:has(.post-card__image) ~ .wp-block-post:last-child {
+		grid-column: auto;
+	}
+
+	.post-grid .wp-block-post:has(.post-card__image) ~ .wp-block-post:last-child:nth-child(even) {
+		grid-column: 1 / -1;
+	}
 }
 
 @media (max-width: 781px) {
@@ -1019,7 +1161,8 @@ a:hover {
 		max-width: 150px;
 	}
 
-	.archive-posts .wp-block-post-template {
+	.archive-posts .wp-block-post-template,
+	.ways {
 		grid-template-columns: 1fr;
 	}
 
@@ -1069,7 +1212,8 @@ a:hover {
 		grid-template-columns: 1fr;
 	}
 
-	.post-grid .wp-block-post:last-child:nth-child(odd) {
+	.post-grid .wp-block-post:last-child:nth-child(odd),
+	.post-grid .wp-block-post:has(.post-card__image) ~ .wp-block-post:last-child:nth-child(even) {
 		grid-column: auto;
 	}
 
@@ -1612,6 +1756,7 @@ a:hover {
 
 @media (max-width: 900px) {
 	.cortext-story {
+		gap: 0;
 		grid-template-columns: 1fr;
 		padding: 24px 12px 0;
 	}
@@ -1656,12 +1801,21 @@ a:hover {
 		width: 100%;
 	}
 
-	/* Smaller, over the right of the frame, pointing down at it. */
+	/* Smaller, over the right of the frame, pointing down at it. The header
+	   would cover it once the tour starts, so it shows only until then. */
 	.cortext-story__try {
 		left: auto;
 		right: 8px;
-		top: -92px;
-		width: 100px;
+		top: -74px;
+		width: 84px;
+	}
+
+	.cortext-story:not(.has-scrolled, .is-live, .is-starting) .cortext-story__try {
+		opacity: 1;
+	}
+
+	.cortext-story.has-scrolled .cortext-story__try {
+		opacity: 0;
 	}
 
 	.cortext-story__steps {
@@ -1728,7 +1882,7 @@ a:hover {
 
 	/* Room for the arrow between the intro and the frame. */
 	.cortext-story__step.cortext-story__lead {
-		padding-bottom: 96px;
+		padding-bottom: 84px;
 	}
 }
 
@@ -1752,7 +1906,7 @@ a:hover {
 	}
 
 	.cortext-story__try {
-		left: calc(62% - 108px);
+		left: calc(62% - 92px);
 		right: auto;
 	}
 }
@@ -1807,9 +1961,4 @@ a:hover {
 	h3 {
 		color: #111 !important;
 	}
-}
-
-/* What the plugin needs, from WordPress.org: it reads as the end of the sentence above. */
-p.requirements {
-	margin-block-start: 0.35rem;
 }
