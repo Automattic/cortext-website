@@ -11,7 +11,7 @@ const DESTINATIONS = [
 	[ /^https:\/\/github\.com\/Automattic\/cortext\/releases\/(latest|download)\b|\.dmg$/, 'mac-app' ],
 	[ /^https:\/\/github\.com\/Automattic\/cortext\/releases\/?$/, 'changelog' ],
 	[ /^https:\/\/github\.com\/Automattic\/cortext\b/, 'github' ],
-	[ /^https:\/\/cortext\.featurebase\.app\//, 'roadmap' ],
+	[ /^https:\/\/cortext\.digital\/roadmap\/$/, 'roadmap' ],
 ];
 
 // The demo buttons open Cortext inside the homepage's tour, where the screen
