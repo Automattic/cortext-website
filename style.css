@@ -7,7 +7,7 @@ Description: A focused block theme for the Cortext product site and release note
 Requires at least: 6.6
 Tested up to: 7.0
 Requires PHP: 7.4
-Version: 0.3.5
+Version: 0.3.6
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: cortext-website
@@ -1346,6 +1346,8 @@ a:hover {
 	/* The accent, darker, so small links read on the sidebar color. */
 	--cortext-link: #025bb5;
 	--cortext-on-accent: #fff;
+	/* What the header, the arrow and the steps under the frame leave. */
+	--cortext-frame-height: calc(100vh - 306px);
 }
 
 .cortext-story__frame {
@@ -1355,10 +1357,10 @@ a:hover {
 	border-radius: 12px;
 	box-shadow: 0 40px 100px -40px rgba(0, 0, 0, 0.9);
 	margin-left: auto;
-	max-height: calc(100vh - 270px);
+	max-height: var(--cortext-frame-height);
 	overflow: hidden;
 	position: relative;
-	width: min(100%, (100vh - 270px) * 16 / 9);
+	width: min(100%, var(--cortext-frame-height) * 16 / 9);
 }
 
 .cortext-story video {
@@ -1412,8 +1414,9 @@ a:hover {
 }
 
 .cortext-story__live {
-	background: rgb(244 246 250 / 90%);
+	background: rgb(244 246 250 / 96%);
 	color: var(--cortext-text);
+	container-type: size;
 	display: grid;
 	inset: 0;
 	opacity: 0;
@@ -1421,7 +1424,6 @@ a:hover {
 	pointer-events: none;
 	position: absolute;
 	text-align: center;
-	transition: opacity 300ms ease;
 }
 
 .cortext-story__live button {
@@ -1449,11 +1451,30 @@ a:hover {
 	margin-top: 10px;
 }
 
+.cortext-story__actions {
+	align-items: center;
+	display: flex;
+	gap: 14px;
+	justify-content: center;
+	margin-top: 10px;
+}
+
+.cortext-story__live .cortext-story__actions button {
+	background: #fff;
+	border: 1px solid #b9bfca;
+	color: var(--cortext-text);
+	display: none;
+	font-size: 14px;
+	padding: 11px 14px;
+}
+
+.cortext-story:is(.is-starting, .is-live, .is-failed) .cortext-story__actions button {
+	display: block;
+}
+
 .cortext-story__live .cortext-story__elsewhere {
 	color: var(--cortext-link);
-	display: block;
 	font-size: 13px;
-	margin-top: 10px;
 	text-underline-offset: 2px;
 }
 
@@ -1462,30 +1483,210 @@ a:hover {
 	outline-offset: 2px;
 }
 
-.cortext-story__progress {
-	background: var(--cortext-line);
-	border-radius: 2px;
-	height: 4px;
-	margin: 14px auto 0;
-	opacity: 0;
-	overflow: hidden;
-	width: 240px;
+/* While the demo starts: what is done, what is going on and what is left. */
+.cortext-story__wait {
+	display: none;
+	max-width: 340px;
+	outline: none;
+	text-align: left;
 }
 
-.cortext-story__progress i {
-	background: var(--cortext-accent);
+.cortext-story:is(.is-starting, .is-live) .cortext-story__wait {
 	display: block;
-	height: 100%;
-	transform: scaleX(0);
-	transform-origin: 0 0;
 }
 
-.cortext-story.is-starting .cortext-story__progress {
-	opacity: 1;
+.cortext-story:is(.is-starting, .is-live) .cortext-story__live > div > button {
+	display: none;
 }
 
-.cortext-story.is-starting .cortext-story__live button {
-	visibility: hidden;
+.cortext-story:is(.is-starting, .is-live) .cortext-story__live small {
+	clip-path: inset(50%);
+	height: 1px;
+	margin: 0;
+	overflow: hidden;
+	position: absolute;
+	white-space: nowrap;
+	width: 1px;
+}
+
+.cortext-story:is(.is-starting, .is-live) .cortext-story__actions {
+	justify-content: flex-start;
+	margin-top: 18px;
+}
+
+.cortext-story__wait img {
+	background: #020817;
+	border-radius: 11px;
+	display: block;
+	padding: 5px;
+}
+
+.cortext-story .cortext-story__wait-title {
+	color: var(--cortext-strong);
+	font-size: 1.3rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	line-height: 1.25;
+	margin: 14px 0 0;
+}
+
+.cortext-story .cortext-story__wait-note {
+	color: #565c69;
+	font-size: 0.95rem;
+	line-height: 1.5;
+	margin: 4px 0 0;
+}
+
+.cortext-story__wait ol {
+	color: var(--cortext-muted);
+	font-size: 0.95rem;
+	list-style: none;
+	margin: 16px 0 0;
+	padding: 0;
+}
+
+.cortext-story__wait li {
+	line-height: 1.4;
+	padding: 4px 0 4px 26px;
+	position: relative;
+}
+
+.cortext-story__wait li::before {
+	border: 2px solid #a5acb9;
+	border-radius: 50%;
+	box-sizing: border-box;
+	content: "";
+	height: 14px;
+	left: 2px;
+	position: absolute;
+	top: 8px;
+	width: 14px;
+}
+
+.cortext-story__wait .is-done,
+.cortext-story__wait .is-now {
+	color: var(--cortext-text);
+}
+
+.cortext-story__wait .is-now {
+	font-weight: 650;
+}
+
+.cortext-story__wait .is-now::before {
+	animation: cortext-story-spin 900ms linear infinite;
+	border-color: var(--cortext-accent);
+	border-right-color: transparent;
+}
+
+.cortext-story__wait .is-done::before {
+	background: var(--cortext-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4 7.2 6.2 9.4 10 5.2' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px;
+	border: 0;
+}
+
+@keyframes cortext-story-spin {
+	to {
+		transform: rotate(1turn);
+	}
+}
+
+/* A small frame, on narrower windows: the list and the way back come first. */
+@container (max-height: 350px) {
+	.cortext-story__wait img,
+	.cortext-story__wait-note {
+		display: none;
+	}
+
+	.cortext-story .cortext-story__wait-title {
+		margin-top: 0;
+	}
+
+	.cortext-story__wait ol {
+		margin-top: 8px;
+	}
+
+	.cortext-story:is(.is-starting, .is-live) .cortext-story__actions {
+		margin-top: 10px;
+	}
+}
+
+/* Where you are in the tour, under the frame and as wide as it. */
+.cortext-story__nav {
+	align-items: center;
+	display: flex;
+	gap: 24px;
+	margin: 14px 0 0 auto;
+	/* Over the frame's shadow. */
+	position: relative;
+	width: min(100%, var(--cortext-frame-height) * 16 / 9);
+}
+
+.cortext-story__nav ol {
+	display: flex;
+	flex: 1;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.cortext-story__nav li {
+	flex: 1;
+}
+
+.cortext-story__nav button {
+	background: none;
+	border: 0;
+	border-radius: 4px;
+	cursor: pointer;
+	display: block;
+	height: 28px;
+	padding: 0 3px;
+	width: 100%;
+}
+
+.cortext-story__nav button::after {
+	background: #5c7896;
+	border-radius: 2px;
+	content: "";
+	display: block;
+	height: 4px;
+	transition: background-color 200ms ease;
+}
+
+.cortext-story__nav .is-done::after {
+	background: #2f8fa6;
+}
+
+.cortext-story__nav button:hover::after {
+	background: #b8c9dc;
+}
+
+.cortext-story__nav [aria-current]::after {
+	background: var(--wp--preset--color--cyan);
+	height: 6px;
+}
+
+.cortext-story__nav a {
+	border-radius: 4px;
+	color: #b8c9dc;
+	font-size: 0.9rem;
+	font-weight: 600;
+	line-height: 28px;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.cortext-story__nav a:hover {
+	color: var(--wp--preset--color--cyan);
+}
+
+.cortext-story__nav :is(button, a):focus-visible {
+	outline: 2px solid #ffd166;
+	outline-offset: 2px;
+}
+
+/* "Skip the tour" moves focus there, not to a control. */
+.cortext-story-wrap + [tabindex="-1"]:focus {
+	outline: none;
 }
 
 .cortext-story__back {
@@ -1522,6 +1723,7 @@ a:hover {
 .cortext-story.is-failed .cortext-story__live {
 	opacity: 1;
 	pointer-events: auto;
+	transition: opacity 300ms ease;
 }
 
 .cortext-story iframe {
@@ -1545,6 +1747,7 @@ a:hover {
 .cortext-story.is-live .cortext-story__live {
 	opacity: 0;
 	pointer-events: none;
+	transition: opacity 300ms ease;
 }
 
 /* Over the frame on hover: clicking opens this step in a real Cortext. */
@@ -1749,7 +1952,8 @@ a:hover {
 .cortext-story__count {
 	color: var(--wp--preset--color--cyan);
 	display: block;
-	font-size: 0.8rem;
+	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
 	font-weight: 600;
 	margin-bottom: 6px;
 }
@@ -1799,6 +2003,11 @@ a:hover {
 
 	.cortext-story__frame {
 		width: 100%;
+	}
+
+	/* The text under the recording already says which step this is. */
+	.cortext-story__nav {
+		display: none;
 	}
 
 	/* Smaller, over the right of the frame, pointing down at it. The header
@@ -1886,6 +2095,25 @@ a:hover {
 	}
 }
 
+/* A tall frame on phones, so the app reads. It shows part of the recording's
+   width, and story.js picks which part. The rest of the screen is for the
+   header and the step's text. */
+@media (max-width: 599px) and (orientation: portrait) {
+	.cortext-story__frame {
+		aspect-ratio: auto;
+		height: clamp(56.25vw, 100svh - 292px, 125vw - 30px);
+		max-height: none;
+	}
+
+	.cortext-story__caption h2 {
+		font-size: 1.5rem;
+	}
+
+	.cortext-story__caption p {
+		font-size: 1.0625rem;
+	}
+}
+
 /* Too short for the text under the recording, like a phone held sideways: beside it. */
 @media (max-width: 900px) and (orientation: landscape) {
 	.cortext-story__sticky {
@@ -1921,11 +2149,9 @@ a:hover {
 		transition-property: opacity;
 	}
 
-	.cortext-story__scroll svg {
-		animation: none;
-	}
-
-	.cortext-story__loader-mark img {
+	.cortext-story__scroll svg,
+	.cortext-story__loader-mark img,
+	.cortext-story__wait .is-now::before {
 		animation: none;
 	}
 
