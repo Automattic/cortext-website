@@ -502,12 +502,23 @@ if ( root ) {
 						preferredVersions: { php: '8.3', wp: 'latest' },
 						constants,
 						features: { networking: true },
-						extraLibraries: [ 'wp-cli' ],
 						landingPage: '/wp-admin/admin.php?page=cortext',
 						login: true,
 						steps: [
 							{ step: 'installPlugin', pluginData: { resource: 'wordpress.org/plugins', slug: 'cortext' }, options: { activate: true } },
-							{ step: 'wp-cli', command: 'wp cortext seed' },
+							// The samples come ready-made. Cortext creates them, more slowly, if that fails.
+							{
+								step: 'runPHP',
+								code: `<?php require '/wordpress/wp-load.php';
+									require_once ABSPATH . 'wp-admin/includes/file.php';
+									WP_Filesystem();
+									$zip = download_url( 'https://raw.githubusercontent.com/Automattic/cortext/main/playground/samples/library.zip', 30 );
+									if ( ! is_wp_error( $zip ) && true === unzip_file( $zip, '/tmp/cortext-samples' ) ) {
+										require '/tmp/cortext-samples/import.php';
+									} else {
+										( new \\Cortext\\CLI\\SeedDummyCollections() )->seed_sample_content();
+									}`,
+							},
 						],
 				  },
 			shouldInstallWordPress: ! saved,
