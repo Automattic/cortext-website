@@ -1270,10 +1270,26 @@ body {
 	flex-grow: 1;
 }
 
-/* The version, under what the feature does. */
+/* On a card the title stands out, then what the feature does, then its version. */
+.wp-block-cortext-data-view :is(.cortext-board__card-title, .cortext-board__card-field) {
+	text-wrap: pretty;
+}
+
+.wp-block-cortext-data-view .cortext-board__card-title {
+	color: #fff;
+	font-size: 1rem;
+	font-weight: 650;
+}
+
+.wp-block-cortext-data-view .cortext-board__card-field {
+	color: #aebfd2;
+	font-size: 0.9rem;
+	line-height: 1.5;
+}
+
 .wp-block-cortext-data-view .cortext-board__card-field + .cortext-board__card-field {
-	color: #9fb4cc;
-	font-size: 0.85rem;
+	color: #8fa7c1;
+	font-size: 0.8rem;
 }
 
 .wp-block-cortext-data-view .dataviews-view-table tbody td .dataviews-view-table__cell-content-wrapper {
