@@ -2246,24 +2246,9 @@ body {
 		width: 100%;
 	}
 
-	/* The text under the recording already says which step this is, so only the
-	   way out shows, in line with the step's number. */
+	/* The text under the recording already says which step this is. */
 	.cortext-story__nav {
-		margin: 0;
-		position: absolute;
-		right: 0;
-		width: auto;
-		z-index: 1;
-	}
-
-	.cortext-story__nav ol {
 		display: none;
-	}
-
-	.cortext-story__nav a {
-		line-height: 44px;
-		margin-top: 6px;
-		padding: 0 6px;
 	}
 
 	/* Smaller, over the right of the frame, pointing down at it. The header
@@ -2449,14 +2434,6 @@ body {
 	.cortext-story__caption {
 		flex: 1;
 		padding-top: 0;
-	}
-
-	.cortext-story__nav {
-		top: 0;
-	}
-
-	.cortext-story__nav a {
-		margin-top: -12px;
 	}
 
 	.cortext-story__try {
