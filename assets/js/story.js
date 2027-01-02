@@ -150,6 +150,31 @@ if ( root ) {
 	};
 	addEventListener( 'scroll', hideCue, { passive: true } );
 
+	// Phones say it above the recording instead, and again under the first
+	// step's text, with a bar that fills as the tour goes by.
+	const arrowDown = '<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M12 4v15M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+	const how = document.createElement( 'div' );
+	how.className = 'cortext-story__how';
+	how.setAttribute( 'aria-hidden', 'true' );
+	how.innerHTML = `${ arrowDown }<span>Scroll to play the tour</span>`;
+	frame.before( how );
+	const more = document.createElement( 'div' );
+	more.className = 'cortext-story__more';
+	more.innerHTML = `${ arrowDown }<span>Keep scrolling</span>`;
+	const bar = document.createElement( 'div' );
+	bar.className = 'cortext-story__bar';
+	bar.setAttribute( 'aria-hidden', 'true' );
+	bar.append( document.createElement( 'i' ) );
+	frame.after( bar );
+	const captionText = ( step ) => step.innerHTML + ( step === tourSteps[ 0 ] ? more.outerHTML : '' );
+	// Full once the last step, where the recording ends, comes up.
+	const fillBar = () => {
+		const start = tourSteps[ 0 ].getBoundingClientRect().top;
+		const length = tourSteps.at( -1 ).getBoundingClientRect().top - start;
+		const progress = Math.min( Math.max( ( innerHeight / 2 - start ) / length, 0 ), 1 );
+		bar.firstChild.style.transform = `scaleX(${ progress.toFixed( 4 ) })`;
+	};
+
 	// On phones the frame is taller than the recording and shows part of its
 	// width. This is where it looks in each step: from how many seconds into the
 	// step, and the center of what matters, across the recording (0 to 1).
@@ -264,12 +289,13 @@ if ( root ) {
 		showPosition( step );
 		// The intro already shows above the recording on phones, so there the
 		// first step's text waits under it instead of a blank.
-		const text = ( tourSteps.includes( step ) ? step : tourSteps[ 0 ] ).innerHTML;
+		const text = captionText( tourSteps.includes( step ) ? step : tourSteps[ 0 ] );
 		if ( caption.innerHTML !== text ) {
 			caption.innerHTML = text;
 			caption.classList.remove( 'is-in' );
 			requestAnimationFrame( () => caption.classList.add( 'is-in' ) );
 		}
+		root.classList.toggle( 'is-touring', tourSteps.includes( step ) );
 		root.classList.toggle( 'is-final', step.hasAttribute( 'data-final' ) );
 	};
 
@@ -284,7 +310,7 @@ if ( root ) {
 		ruler.style.cssText = `min-height: 0; position: absolute; visibility: hidden; width: ${ caption.offsetWidth }px`;
 		caption.after( ruler );
 		const heights = tourSteps.map( ( step ) => {
-			ruler.innerHTML = step.innerHTML;
+			ruler.innerHTML = captionText( step );
 			return ruler.offsetHeight;
 		} );
 		ruler.remove();
@@ -342,6 +368,7 @@ if ( root ) {
 			}
 		}
 		lookAt();
+		fillBar();
 		requestAnimationFrame( tick );
 	};
 	requestAnimationFrame( tick );

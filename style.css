@@ -2063,7 +2063,9 @@ body {
 	}
 }
 
-.cortext-story__caption {
+.cortext-story__caption,
+.cortext-story__how,
+.cortext-story__bar {
 	display: none;
 }
 
@@ -2329,10 +2331,66 @@ body {
 		margin-top: 6px;
 	}
 
+	/* Here the hint goes above the recording, so it covers nothing. */
 	.cortext-story__scroll {
-		bottom: 16px;
-		left: 50%;
-		transform: translateX(-50%);
+		display: none;
+	}
+
+	.cortext-story__how,
+	.cortext-story__more {
+		align-items: center;
+		color: var(--wp--preset--color--white);
+		display: flex;
+		font-size: 1rem;
+		font-weight: 650;
+		gap: 8px;
+		line-height: 1.25;
+		white-space: nowrap;
+	}
+
+	.cortext-story__how {
+		left: 4px;
+		pointer-events: none;
+		position: absolute;
+		top: -46px;
+		transition: opacity 250ms ease;
+	}
+
+	/* The header would show it through. */
+	.cortext-story.is-touring .cortext-story__how {
+		opacity: 0;
+	}
+
+	.cortext-story__how svg {
+		animation: cortext-story-nudge 1.6s ease-in-out infinite;
+		color: var(--wp--preset--color--cyan);
+	}
+
+	.cortext-story__more {
+		color: var(--wp--preset--color--cyan);
+		font-size: 0.9375rem;
+		margin-top: 12px;
+	}
+
+	.cortext-story__bar {
+		background: #26384f;
+		border-radius: 2px;
+		display: block;
+		height: 4px;
+		left: 12px;
+		margin-top: 8px;
+		overflow: hidden;
+		pointer-events: none;
+		position: absolute;
+		right: 12px;
+	}
+
+	.cortext-story__bar i {
+		background: var(--wp--preset--color--cyan);
+		display: block;
+		height: 100%;
+		transform: scaleX(0);
+		transform-origin: 0 50%;
 	}
 
 	.cortext-story__loader {
@@ -2406,9 +2464,15 @@ body {
 		right: auto;
 	}
 
-	/* It would cover the buttons. */
-	.cortext-story__scroll {
-		display: none;
+	/* Under the recording, as wide as it. */
+	.cortext-story__bar {
+		--frame-width: min(62%, (100vh - 100px) * 16 / 9);
+
+		left: 0;
+		margin-top: calc(var(--frame-width) * 9 / 16 + 6px);
+		right: auto;
+		top: 0;
+		width: var(--frame-width);
 	}
 }
 
@@ -2423,6 +2487,7 @@ body {
 	}
 
 	.cortext-story__scroll svg,
+	.cortext-story__how svg,
 	.cortext-story__loader-mark img,
 	.cortext-story__wait .is-now::before {
 		animation: none;
