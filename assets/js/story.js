@@ -288,6 +288,7 @@ if ( root ) {
 		} );
 		ruler.remove();
 		caption.style.minHeight = `${ Math.max( ...heights ) }px`;
+		root.style.setProperty( '--cortext-sticky-height', `${ caption.closest( '.cortext-story__sticky' ).offsetHeight }px` );
 	};
 	addEventListener( 'resize', holdCaption );
 	document.fonts.ready.then( holdCaption );

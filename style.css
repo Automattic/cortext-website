@@ -2269,6 +2269,12 @@ body {
 		min-height: 70vh;
 	}
 
+	/* The first step starts as the recording sticks. Otherwise it would stand
+	   still until the step reached the middle of the screen. */
+	.cortext-story__lead + .cortext-story__step {
+		margin-top: min(0px, 50svh - 77px - var(--cortext-sticky-height, 0px));
+	}
+
 	/* The steps only pace the scroll here; their text shows under the video. */
 	.cortext-story__step > * {
 		clip: rect(0 0 0 0);
