@@ -25,7 +25,8 @@ if ( root ) {
 	const back = root.querySelector( '.cortext-story__back' );
 	// "Open your own copy", also to try again when it couldn't start.
 	const retry = liveBox.querySelector( 'button' );
-	const idleStatus = status.textContent;
+	const inBrowser = status.textContent;
+	const idleStatus = () => ( wide.matches ? inBrowser : 'Opens in a new tab. No account.' );
 	// The overlay's controls stay out of reach until they show: on the last
 	// step, while the demo starts and if that fails. Once live, only "Back to
 	// the tour" does.
@@ -738,7 +739,7 @@ if ( root ) {
 		root.classList.remove( 'is-live', 'is-starting', 'is-failed' );
 		iframe.tabIndex = -1;
 		live.step = null;
-		status.textContent = idleStatus;
+		status.textContent = idleStatus();
 	};
 	const closeLive = () => {
 		if ( ! root.matches( '.is-live, .is-starting, .is-failed' ) ) {
@@ -774,6 +775,15 @@ if ( root ) {
 		elsewhere.rel = 'noopener noreferrer';
 		elsewhere.textContent = 'Or open it in a new tab';
 		actions.append( elsewhere );
+		// On small screens the button itself opens the new tab, so one is enough.
+		const showWhere = () => {
+			elsewhere.hidden = ! wide.matches;
+			if ( ! root.matches( '.is-starting, .is-live, .is-failed' ) ) {
+				status.textContent = idleStatus();
+			}
+		};
+		showWhere();
+		wide.addEventListener( 'change', showWhere );
 	}
 
 	const openDemo = () => {
