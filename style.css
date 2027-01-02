@@ -1074,6 +1074,11 @@ a:hover {
 	padding-right: 0;
 }
 
+/* As close together as in the header. */
+.site-footer__brand > .wp-block-group {
+	gap: 0.7rem;
+}
+
 .site-footer__brand .wp-block-site-logo img {
 	border-radius: 12px;
 }
