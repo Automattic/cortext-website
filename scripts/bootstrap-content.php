@@ -235,7 +235,7 @@ function cortext_bootstrap_navigation( $blog_page_id ) {
 		),
 		'playground' => array(
 			'title'   => 'Try the demo',
-			'url'     => 'https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/Automattic/cortext/main/assets/wordpress-org/blueprints/blueprint.json',
+			'url'     => 'https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/Automattic/cortext/main/assets/wordpress-org/blueprints/blueprint.json&dock=minimized',
 			'target'  => '_blank',
 			'classes' => 'nav-cta',
 			'xfn'     => 'noopener noreferrer',
