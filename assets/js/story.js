@@ -268,6 +268,26 @@ if ( root ) {
 		root.classList.toggle( 'is-final', step.hasAttribute( 'data-final' ) );
 	};
 
+	// The text under the recording keeps the height of its longest step. If it
+	// changed with each one, the page would move under the reader's finger, and
+	// between two steps it would flip from one to the other on every frame.
+	const holdCaption = () => {
+		if ( ! caption.offsetWidth ) {
+			return;
+		}
+		const ruler = caption.cloneNode();
+		ruler.style.cssText = `min-height: 0; position: absolute; visibility: hidden; width: ${ caption.offsetWidth }px`;
+		caption.after( ruler );
+		const heights = tourSteps.map( ( step ) => {
+			ruler.innerHTML = step.innerHTML;
+			return ruler.offsetHeight;
+		} );
+		ruler.remove();
+		caption.style.minHeight = `${ Math.max( ...heights ) }px`;
+	};
+	addEventListener( 'resize', holdCaption );
+	document.fonts.ready.then( holdCaption );
+
 	// The step crossing the middle of the screen picks the moment of the video.
 	const targetTime = () => {
 		const middle = innerHeight * 0.5;

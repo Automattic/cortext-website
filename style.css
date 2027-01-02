@@ -7,7 +7,7 @@ Description: A focused block theme for the Cortext product site and release note
 Requires at least: 6.6
 Tested up to: 7.0
 Requires PHP: 7.4
-Version: 0.3.8
+Version: 0.3.9
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: cortext-website
@@ -206,7 +206,8 @@ a:hover {
 	border-bottom: 1px solid rgb(159 180 204 / 16%);
 }
 
-/* A finger-sized target, with the cross where it was. */
+/* Finger-sized targets, with the icons where they were. */
+.primary-navigation .wp-block-navigation__responsive-container-open,
 .is-menu-open .wp-block-navigation__responsive-container-close {
 	margin: -10px;
 	padding: 10px;
@@ -550,8 +551,18 @@ a:hover {
 }
 
 .ownership-panel__mark {
-	filter: drop-shadow(0 0 30px rgb(85 230 255 / 25%));
+	isolation: isolate;
 	max-width: 220px;
+	position: relative;
+}
+
+/* A gradient: a shadow filter here leaves a hole at the top of the page in WebKit. */
+.ownership-panel__mark::before {
+	background: radial-gradient(closest-side, rgb(85 230 255 / 15%) 66%, rgb(85 230 255 / 4%) 84%, transparent);
+	content: "";
+	inset: -14%;
+	position: absolute;
+	z-index: -1;
 }
 
 .ownership-panel h2 {
@@ -1171,6 +1182,68 @@ a:hover {
 		align-items: flex-start !important;
 		flex-direction: column;
 	}
+
+	/* The cross opens where the menu button was. */
+	.wp-block-navigation__responsive-container.is-menu-open:not(.disable-default-overlay) {
+		padding-top: 1.375rem;
+	}
+
+	/* iOS zooms the page into a field with smaller text. */
+	.wp-block-search__input {
+		font-size: 1rem;
+	}
+
+	/* Small text, still readable on a phone. */
+	.eyebrow,
+	.page-hero .eyebrow,
+	.post-card .wp-block-post-date,
+	.entry-header .wp-block-post-date,
+	.site-footer__bottom {
+		font-size: 0.8125rem;
+	}
+
+	/* Taller targets that leave the text where it was. */
+	.site-brand .wp-block-site-title a,
+	.post-card .wp-block-post-title a,
+	.post-card .wp-block-post-excerpt__more-link,
+	.post-navigation a,
+	.text-link {
+		margin-block: -0.7rem;
+		padding-block: 0.7rem;
+	}
+
+	.site-brand .wp-block-site-title a,
+	.post-card .wp-block-post-title a,
+	.post-navigation a,
+	.text-link {
+		display: inline-block;
+	}
+
+	.post-card .wp-block-post-excerpt__more-link {
+		margin-top: 0.3rem;
+	}
+
+	.site-footer__links,
+	.site-footer__links .wp-block-navigation__container {
+		gap: 0 1.5rem !important;
+		justify-content: flex-start;
+	}
+
+	.site-footer__links a {
+		padding-block: 0.7rem !important;
+	}
+
+	.sharedaddy .sd-sharing .sd-content ul li.share-end {
+		display: none;
+	}
+
+	.sharedaddy .sd-sharing .sd-content ul li {
+		padding-left: 0;
+	}
+
+	.sharedaddy .sd-sharing .sd-content ul li a.sd-button {
+		padding-block: 0.7rem;
+	}
 }
 
 @media (max-width: 560px) {
@@ -1210,6 +1283,19 @@ a:hover {
 
 	.post-grid .wp-block-post-template {
 		grid-template-columns: 1fr;
+	}
+
+	/* One per row, so there's no neighbour to match in height. */
+	.latest-notes .post-card {
+		min-height: 0;
+	}
+
+	.latest-notes .post-card :is(.wp-block-post-date, .wp-block-post-title) {
+		margin-bottom: 0.6rem;
+	}
+
+	.latest-notes .post-card .wp-block-post-title {
+		margin-top: 0;
 	}
 
 	.post-grid .wp-block-post:last-child:nth-child(odd),
@@ -2284,6 +2370,11 @@ body {
 	.cortext-story__try {
 		left: calc(62% - 92px);
 		right: auto;
+	}
+
+	/* It would cover the buttons. */
+	.cortext-story__scroll {
+		display: none;
 	}
 }
 
