@@ -261,10 +261,14 @@ if ( root ) {
 		steps.forEach( ( s ) => s.classList.toggle( 'is-active', s === step ) );
 		hint.lastChild.textContent = wide.matches ? ( destinations[ step.dataset.id ] ?? destinations.grid ).label : 'Try it in a new tab';
 		showPosition( step );
-		// The intro already shows above the recording on phones.
-		caption.innerHTML = tourSteps.includes( step ) ? step.innerHTML : '';
-		caption.classList.remove( 'is-in' );
-		requestAnimationFrame( () => caption.classList.add( 'is-in' ) );
+		// The intro already shows above the recording on phones, so there the
+		// first step's text waits under it instead of a blank.
+		const text = ( tourSteps.includes( step ) ? step : tourSteps[ 0 ] ).innerHTML;
+		if ( caption.innerHTML !== text ) {
+			caption.innerHTML = text;
+			caption.classList.remove( 'is-in' );
+			requestAnimationFrame( () => caption.classList.add( 'is-in' ) );
+		}
 		root.classList.toggle( 'is-final', step.hasAttribute( 'data-final' ) );
 	};
 
